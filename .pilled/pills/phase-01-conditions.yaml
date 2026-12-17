@@ -1,0 +1,25 @@
+description: Reads a pull request, reads it again when asked, and reads it a third time when the second read was skipped.
+inputs:
+  type: object
+  additionalProperties: false
+  required: [repository, pull_request, read_again]
+  properties:
+    repository: {type: string, minLength: 3, maxLength: 200}
+    pull_request: {type: integer, minimum: 1}
+    read_again: {type: boolean}
+outputs: first
+steps:
+  - name: read
+    step: github.read_pull_request
+    with: {repository: $inputs.repository, pull_request: $inputs.pull_request}
+    register: first
+  - name: read again
+    step: github.read_pull_request
+    with: {repository: $inputs.repository, pull_request: $inputs.pull_request}
+    when: {$inputs.read_again: true, $first.result: open}
+    register: second
+  - name: read a third time
+    step: github.read_pull_request
+    with: {repository: $inputs.repository, pull_request: $inputs.pull_request}
+    when: {$second.result: skipped}
+    register: third
