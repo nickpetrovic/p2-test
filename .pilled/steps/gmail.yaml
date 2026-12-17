@@ -63,7 +63,6 @@ steps:
           additionalProperties: false
           required: []
           properties: {}
-        example: {}
 
   quarantine_message:
     description: Moves one copy of a message out of a mailbox into quarantine, and answers quarantined also when the copy is already gone.

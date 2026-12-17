@@ -56,7 +56,6 @@ steps:
           additionalProperties: false
           required: []
           properties: {}
-        example: {}
 
   read_purchase_order:
     description: Reads a purchase order with its approved amount and terms, and answers not_found when the bill names none.
@@ -95,7 +94,6 @@ steps:
           additionalProperties: false
           required: []
           properties: {}
-        example: {}
 
   list_vendor_bills:
     description: Lists a vendor's bills of the last 12 months.
@@ -149,7 +147,6 @@ steps:
           additionalProperties: false
           required: []
           properties: {}
-        example: {}
 
   request_approval:
     description: Asks a bill's budget owner to approve it, and then reports the answer, or that it is overdue, to a wait on its registration.
@@ -239,4 +236,3 @@ steps:
           additionalProperties: false
           required: []
           properties: {}
-        example: {}

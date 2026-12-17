@@ -66,7 +66,6 @@ steps:
           additionalProperties: false
           required: []
           properties: {}
-        example: {}
     events:
       documents_uploaded:
         description: The applicant uploaded documents.
@@ -266,7 +265,6 @@ steps:
           additionalProperties: false
           required: []
           properties: {}
-        example: {}
 
   read_payment_request:
     description: Reads the payment request that raised a sanctions screening alert, with the person or business that was screened.
@@ -318,7 +316,6 @@ steps:
           additionalProperties: false
           required: []
           properties: {}
-        example: {}
 
   clear_hit:
     description: Marks one hit of an alert as a false positive with a comment that says why, and answers already_reviewed when a person or an earlier call reviewed it.
@@ -358,4 +355,3 @@ steps:
           additionalProperties: false
           required: []
           properties: {}
-        example: {}

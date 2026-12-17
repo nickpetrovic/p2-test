@@ -37,7 +37,6 @@ steps:
           additionalProperties: false
           required: []
           properties: {}
-        example: {}
 
   grant_access:
     description: Adds a person to a group for a number of days, and then reports to a wait on its registration when the grant is about to expire and when it is removed.
@@ -78,7 +77,6 @@ steps:
           additionalProperties: false
           required: []
           properties: {}
-        example: {}
 
   extend_access:
     description: Extends a grant by a number of days.
@@ -118,4 +116,3 @@ steps:
           additionalProperties: false
           required: []
           properties: {}
-        example: {}

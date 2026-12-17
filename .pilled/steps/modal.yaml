@@ -49,7 +49,6 @@ steps:
           additionalProperties: false
           required: []
           properties: {}
-        example: {}
 
   cancel_call:
     description: Cancels a call and stops its containers, and answers stopped also when the call had already ended.
@@ -68,4 +67,3 @@ steps:
           additionalProperties: false
           required: []
           properties: {}
-        example: {}

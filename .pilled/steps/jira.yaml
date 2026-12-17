@@ -89,7 +89,6 @@ steps:
           additionalProperties: false
           required: []
           properties: {}
-        example: {}
 
   add_comment:
     description: Comments on a Jira issue.

@@ -28,7 +28,6 @@ steps:
           additionalProperties: false
           required: []
           properties: {}
-        example: {}
 
   create_document:
     description: Creates a document in a folder from text.

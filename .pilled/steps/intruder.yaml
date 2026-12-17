@@ -44,7 +44,6 @@ steps:
           additionalProperties: false
           required: []
           properties: {}
-        example: {}
 
   request_rescan:
     description: Asks for a new scan of a finding's target, and then reports the scan's outcome for the finding to a wait on its registration.
