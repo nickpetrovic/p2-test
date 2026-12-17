@@ -1,0 +1,20 @@
+description: Reads a Linear issue, comments on it and completes it.
+inputs:
+  type: object
+  additionalProperties: false
+  required: [issue]
+  properties:
+    issue: {type: string, minLength: 1, maxLength: 64}
+outputs: closed
+steps:
+  - name: read the ticket
+    step: linear.read_issue
+    with: {connection: linear, issue: $inputs.issue}
+    register: ticket
+  - name: comment
+    step: linear.comment
+    with: {issue: $ticket.data.issue, body: "pilled read this issue and is completing it in a test run."}
+  - name: close
+    step: linear.complete
+    with: {issue: $ticket.data.issue}
+    register: closed
