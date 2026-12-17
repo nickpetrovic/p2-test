@@ -165,3 +165,197 @@ steps:
           properties:
             decision: {type: string, maxLength: 32}
         example: {decision: approve}
+
+  list_alert_hits:
+    description: Lists the watchlist hits of a sanctions screening alert, each with the listed entity's names, dates of birth, countries and sources.
+    with:
+      type: object
+      additionalProperties: false
+      required: [alert_id]
+      properties:
+        alert_id: {type: integer, minimum: 1, maximum: 9007199254740991}
+    answer: listed
+    results:
+      listed:
+        description: The alert exists, with its hits.
+        data:
+          type: object
+          additionalProperties: false
+          required: [hits]
+          properties:
+            hits:
+              type: array
+              maxItems: 100
+              items:
+                type: object
+                additionalProperties: false
+                required: [hit_id, subject, entity_type, listed_name, aliases, dates_of_birth, countries, sources, risk_level, review_status, earlier_decision]
+                properties:
+                  hit_id: {type: string, maxLength: 64}
+                  subject: {type: string, enum: [customer, counterparty]}
+                  entity_type: {type: string, enum: [person, company, vessel]}
+                  listed_name: {type: string, maxLength: 255}
+                  aliases:
+                    type: array
+                    maxItems: 50
+                    items: {type: string, maxLength: 255}
+                  dates_of_birth:
+                    type: array
+                    maxItems: 20
+                    items: {type: string, maxLength: 10}
+                  countries:
+                    type: array
+                    maxItems: 50
+                    items: {type: string, maxLength: 2}
+                  sources:
+                    type: array
+                    maxItems: 20
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [name, kind, url]
+                      properties:
+                        name: {type: string, maxLength: 255}
+                        kind: {type: string, enum: [sanctions, pep, adverse_media]}
+                        url: {type: string, maxLength: 2048}
+                  risk_level: {type: string, enum: [low, medium, high]}
+                  review_status: {type: string, enum: [pending, reviewed]}
+                  earlier_decision: {type: string, enum: [none, false_positive, true_match]}
+        example:
+          hits:
+            - hit_id: hit_7c1e02
+              subject: counterparty
+              entity_type: person
+              listed_name: Marta Ilvessalu
+              aliases: [Marta Ilves, M. Ilvessalu]
+              dates_of_birth: ["1961"]
+              countries: [LV]
+              sources:
+                - {name: Example Consolidated Sanctions List, kind: sanctions, url: "https://lists.example/sanctions/entries/40117"}
+              risk_level: high
+              review_status: pending
+              earlier_decision: none
+            - hit_id: hit_7c1e03
+              subject: counterparty
+              entity_type: company
+              listed_name: Ilves Marta Shipping OU
+              aliases: [IM Shipping]
+              dates_of_birth: []
+              countries: [EE]
+              sources:
+                - {name: Example Adverse Media Index, kind: adverse_media, url: "https://news.example/articles/2025/im-shipping-fine"}
+              risk_level: low
+              review_status: pending
+              earlier_decision: none
+            - hit_id: hit_7c1e04
+              subject: counterparty
+              entity_type: person
+              listed_name: Marta Ilves
+              aliases: [Marta Ilvess]
+              dates_of_birth: ["1985", "1985-11-02"]
+              countries: [EE]
+              sources:
+                - {name: Example Register of Politically Exposed Persons, kind: pep, url: "https://lists.example/pep/entries/88213"}
+              risk_level: medium
+              review_status: pending
+              earlier_decision: none
+      not_found:
+        description: No alert has the ID.
+        data:
+          type: object
+          additionalProperties: false
+          required: []
+          properties: {}
+        example: {}
+
+  read_payment_request:
+    description: Reads the payment request that raised a sanctions screening alert, with the person or business that was screened.
+    with:
+      type: object
+      additionalProperties: false
+      required: [alert_id]
+      properties:
+        alert_id: {type: integer, minimum: 1, maximum: 9007199254740991}
+    answer: found
+    results:
+      found:
+        description: The alert exists, with its payment request.
+        data:
+          type: object
+          additionalProperties: false
+          required: [flow, subject_role, entity_type, first_name, last_name, business_name, address, bank_country]
+          properties:
+            flow: {type: string, enum: [payout, withdrawal, deposit]}
+            subject_role: {type: string, enum: [payee, sender]}
+            entity_type: {type: string, enum: [person, company, vessel]}
+            first_name: {type: string, maxLength: 255}
+            last_name: {type: string, maxLength: 255}
+            business_name: {type: string, maxLength: 255}
+            date_of_birth: {type: string, maxLength: 10}
+            address:
+              type: object
+              additionalProperties: false
+              required: [city, region, country]
+              properties:
+                city: {type: string, maxLength: 255}
+                region: {type: string, maxLength: 255}
+                country: {type: string, maxLength: 2}
+            bank_country: {type: string, maxLength: 2}
+        example:
+          flow: payout
+          subject_role: payee
+          entity_type: person
+          first_name: Marta
+          last_name: Ilves
+          business_name: ""
+          date_of_birth: "1984-03-12"
+          address: {city: Tartu, region: Tartu County, country: EE}
+          bank_country: EE
+      not_found:
+        description: No alert has the ID.
+        data:
+          type: object
+          additionalProperties: false
+          required: []
+          properties: {}
+        example: {}
+
+  clear_hit:
+    description: Marks one hit of an alert as a false positive with a comment that says why, and answers already_reviewed when a person or an earlier call reviewed it.
+    with:
+      type: object
+      additionalProperties: false
+      required: [alert_id, hit_id, comment]
+      properties:
+        alert_id: {type: integer, minimum: 1, maximum: 9007199254740991}
+        hit_id: {type: string, minLength: 1, maxLength: 64}
+        comment: {type: string, minLength: 1, maxLength: 4096}
+    answer: cleared
+    results:
+      cleared:
+        description: The hit is marked a false positive.
+        data:
+          type: object
+          additionalProperties: false
+          required: [hit_id]
+          properties:
+            hit_id: {type: string, maxLength: 64}
+        example: {hit_id: hit_7c1e02}
+      already_reviewed:
+        description: The hit was reviewed before this call, and nothing changed.
+        data:
+          type: object
+          additionalProperties: false
+          required: [hit_id, earlier_decision]
+          properties:
+            hit_id: {type: string, maxLength: 64}
+            earlier_decision: {type: string, enum: [false_positive, true_match]}
+        example: {hit_id: hit_7c1e02, earlier_decision: false_positive}
+      not_found:
+        description: No alert has the ID, or the alert has no hit with the hit ID.
+        data:
+          type: object
+          additionalProperties: false
+          required: []
+          properties: {}
+        example: {}
