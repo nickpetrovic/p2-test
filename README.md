@@ -13,7 +13,7 @@ Run it with `go run .` and test it with `go test -race ./...`. It listens on `12
 
 ## The pilled configuration
 
-- `.pilled/pills/` holds one pill per workflow, named `<department>-<workflow>`: `sdlc-ticket-to-merge` and `sdlc-code-review`, `security-vendor-review`, `security-questionnaire`, `security-access-request`, `security-phishing-report` and `security-vulnerability-patch`, `compliance-customer-onboarding` and `compliance-evidence-collection`, `legal-contract-review`, `finance-invoice-approval` and `ml-model-training`. The `phase-*` pills each try one feature of the pill format.
+- `.pilled/pills/` holds one pill per workflow, named `<department>-<workflow>`: `sdlc-ticket-to-merge` and `sdlc-code-review`, `security-vendor-review`, `security-questionnaire`, `security-access-request`, `security-phishing-report` and `security-vulnerability-patch`, `compliance-customer-onboarding`, `compliance-evidence-collection` and `compliance-sanctions-alert-review`, `legal-contract-review`, `finance-invoice-approval` and `ml-model-training`. The `phase-*` pills each try one feature of the pill format.
 - `.pilled/agents/` holds the agents those pills run.
 - `.pilled/steps/` holds the mock steps, one file per outside service that pilled has no integration for, such as `jira.yaml` and `modal.yaml`. Each step gives its results an example and names the result it answers by default.
 

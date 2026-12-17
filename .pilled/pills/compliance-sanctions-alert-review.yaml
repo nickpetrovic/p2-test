@@ -1,0 +1,74 @@
+description: Review a sanctions screening alert, judge each watchlist hit against the official list entry, then clear the alert or hand it to a compliance officer.
+inputs:
+  type: object
+  additionalProperties: false
+  required: [alert_id]
+  properties:
+    alert_id: {type: integer, description: The ID of the sanctions screening alert., minimum: 1, maximum: 9007199254740991}
+outputs: outcome
+steps:
+  - name: read the alert
+    step: sardine.read_alert
+    with: {alert_id: $inputs.alert_id}
+    register: alert
+
+  - name: review the hits
+    when: {$alert.result: open}
+    block:
+      - name: wait for the payment's reviews
+        repeat:
+          until: {$evidence.result: ready}
+          for: 2d
+        block:
+          - name: read the evidence
+            step: backoffice.read_alert_evidence
+            with: {alert_id: $inputs.alert_id}
+            register: evidence
+
+          - name: wait for the open reviews
+            wait: {on: $evidence, for: [reviews_finished]}
+            when: {$evidence.result: reviews_pending}
+
+      - name: judge each hit
+        agent: sanctions-hit-judge
+        loop: $evidence.data.hits
+        input: {hit: $item, payment: $evidence.data.payment}
+        register: verdicts
+
+  - name: decide the outcome
+    agent: sanctions-alert-decider
+    input: {payment: $evidence.data.payment, verdicts: $verdicts.data.items}
+    when: {$verdicts.result: completed}
+    register: outcome
+
+  - name: clear the alert if nothing changed
+    step: sardine.clear_alert
+    with: {alert_id: $inputs.alert_id, since_version: $alert.data.version, hits: $outcome.data.hits_to_clear, comment: $outcome.data.comment}
+    when: {$outcome.result: clear}
+
+  - name: hand the alert to a compliance officer
+    when: {$outcome.result: [possible_true_match, needs_human_review]}
+    block:
+      - name: comment on the alert
+        step: sardine.add_comment
+        with: {alert_id: $inputs.alert_id, comment: $outcome.data.comment}
+
+      - name: send the reasoning to the restricted channel
+        step: slack.post_message
+        with: {channel: compliance-restricted, text: $outcome.data.reasoning}
+
+      - name: ask the compliance officer
+        ask:
+          question: The reasoning is in the run's step "decide the outcome". Is this alert a true match, a false match, or do you need more information?
+          choices: [true_match, false_match, more_information]
+          who: owners
+
+  - name: tell compliance what to ask the customer for
+    step: slack.post_message
+    with: {channel: compliance-alerts, text: $outcome.data.what_to_ask}
+    when: {$outcome.result: needs_information}
+
+rescue:
+  - name: tell compliance a person must take the alert
+    step: slack.post_message
+    with: {channel: compliance-alerts, text: pilled could not finish the review of a sanctions alert. Nothing was cleared. Look at the run and take the alert over.}

@@ -1,0 +1,113 @@
+steps:
+  read_alert_evidence:
+    description: Reads everything a sanctions alert review needs, the payment with its holds and reviews and each hit with its official list entry, and then reports finished reviews to a wait on its registration.
+    with:
+      type: object
+      additionalProperties: false
+      required: [alert_id]
+      properties:
+        alert_id: {type: integer, minimum: 1, maximum: 9007199254740991}
+    answer: ready
+    results:
+      ready:
+        description: Every review of the payment is finished.
+        data:
+          type: object
+          additionalProperties: false
+          required: [payment, hits]
+          properties:
+            payment:
+              type: object
+              additionalProperties: false
+              required: [payment_id, flow, entity_type, name, date_of_birth, country, open_holds, failed_reviews, earlier_rejections, same_payee_payouts_24h]
+              properties:
+                payment_id: {type: string, maxLength: 64}
+                flow: {type: string, enum: [payout, withdrawal, deposit]}
+                entity_type: {type: string, enum: [person, company, vessel]}
+                name: {type: string, maxLength: 255}
+                date_of_birth: {type: string, maxLength: 10}
+                country: {type: string, maxLength: 2}
+                open_holds: {type: integer, minimum: 0, maximum: 100}
+                failed_reviews: {type: integer, minimum: 0, maximum: 100}
+                earlier_rejections: {type: integer, minimum: 0, maximum: 1000}
+                same_payee_payouts_24h: {type: integer, minimum: 0, maximum: 10000}
+            hits:
+              type: array
+              maxItems: 100
+              items:
+                type: object
+                additionalProperties: false
+                required: [hit_id, source_kind, entity_type, listed_name, aliases, dates_of_birth, countries, official_entry]
+                properties:
+                  hit_id: {type: string, maxLength: 64}
+                  source_kind: {type: string, enum: [sanctions, pep, adverse_media]}
+                  entity_type: {type: string, enum: [person, company, vessel]}
+                  listed_name: {type: string, maxLength: 255}
+                  aliases:
+                    type: array
+                    maxItems: 50
+                    items: {type: string, maxLength: 255}
+                  dates_of_birth:
+                    type: array
+                    maxItems: 20
+                    items: {type: string, maxLength: 10}
+                  countries:
+                    type: array
+                    maxItems: 50
+                    items: {type: string, maxLength: 2}
+                  official_entry: {type: string, maxLength: 8000}
+        example:
+          payment:
+            payment_id: pay_5510a2
+            flow: payout
+            entity_type: person
+            name: Marta Ilves
+            date_of_birth: "1984-03-12"
+            country: EE
+            open_holds: 0
+            failed_reviews: 0
+            earlier_rejections: 0
+            same_payee_payouts_24h: 1
+          hits:
+            - hit_id: hit_7c1e02
+              source_kind: sanctions
+              entity_type: person
+              listed_name: Marta Ilvessalu
+              aliases: [Marta Ilves, M. Ilvessalu]
+              dates_of_birth: ["1961-07-30"]
+              countries: [LV]
+              official_entry: Example Consolidated Sanctions List, entry 40117. Marta Ilvessalu, born 1961-07-30 in Riga, Latvian national. Former director of a listed shipping company.
+            - hit_id: hit_7c1e04
+              source_kind: pep
+              entity_type: person
+              listed_name: Marta Ilves
+              aliases: [Marta Ilvess]
+              dates_of_birth: ["1985-11-02"]
+              countries: [EE]
+              official_entry: ""
+      reviews_pending:
+        description: One review of the payment or more is still open.
+        data:
+          type: object
+          additionalProperties: false
+          required: [open_reviews]
+          properties:
+            open_reviews: {type: integer, minimum: 1, maximum: 100}
+        example: {open_reviews: 1}
+      not_found:
+        description: No payment belongs to the alert.
+        data:
+          type: object
+          additionalProperties: false
+          required: []
+          properties: {}
+    events:
+      reviews_finished:
+        description: The last open review of the payment finished.
+        data:
+          type: object
+          additionalProperties: false
+          required: [payment_id]
+          properties:
+            payment_id: {type: string, maxLength: 64}
+        example: {payment_id: pay_5510a2}
