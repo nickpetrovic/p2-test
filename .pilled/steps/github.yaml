@@ -1,0 +1,45 @@
+stand_ins:
+  open_pull_request:
+    answer: opened
+    results:
+      opened:
+        example:
+          repository: nickpetrovic/p2-test
+          number: 7
+          url: https://github.com/nickpetrovic/p2-test/pull/7
+          head_commit: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    events:
+      feedback:
+        example:
+          feedback:
+            - id: thread-1
+              revision: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+              body: Please add a test for the empty input.
+          head_commit: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      quiet:
+        example:
+          head_commit: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      merged:
+        example:
+          commit: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      pushed_by_someone_else:
+        example:
+          head_commit: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+  update_pull_request:
+    answer: updated
+    results:
+      updated:
+        example:
+          head_commit: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      stale:
+        example:
+          head_commit: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+  merge:
+    answer: merged
+    results:
+      merged:
+        example:
+          commit: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      stale:
+        example:
+          head_commit: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
