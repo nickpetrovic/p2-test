@@ -1,4 +1,3 @@
-icon: okta
 steps:
   read_user:
     description: Reads a person's title, department, manager and groups.
@@ -8,9 +7,11 @@ steps:
       required: [email]
       properties:
         email: {type: string, minLength: 3, maxLength: 320}
+    answer: found
     results:
       found:
-        schema:
+        description: The person has an active account.
+        data:
           type: object
           additionalProperties: false
           required: [email, title, department, manager, groups]
@@ -30,7 +31,8 @@ steps:
           manager: lee@example.com
           groups: [everyone, support, zendesk-agents]
       not_found:
-        schema:
+        description: No active account has the email address.
+        data:
           type: object
           additionalProperties: false
           required: []
@@ -47,9 +49,11 @@ steps:
         email: {type: string, minLength: 3, maxLength: 320}
         group: {type: string, minLength: 1, maxLength: 255}
         days: {type: integer, minimum: 1, maximum: 365}
+    answer: granted
     results:
       granted:
-        schema:
+        description: The person is in the group until the grant expires.
+        data:
           type: object
           additionalProperties: false
           required: [grant_id, expires_at]
@@ -59,7 +63,8 @@ steps:
         example: {grant_id: grt_7d41, expires_at: "2027-01-16T00:00:00Z"}
     events:
       expiring:
-        schema:
+        description: The grant expires within seven days.
+        data:
           type: object
           additionalProperties: false
           required: [expires_at]
@@ -67,7 +72,8 @@ steps:
             expires_at: {type: string, maxLength: 32}
         example: {expires_at: "2027-01-16T00:00:00Z"}
       removed:
-        schema:
+        description: The grant expired or was removed.
+        data:
           type: object
           additionalProperties: false
           required: []
@@ -83,9 +89,11 @@ steps:
       properties:
         grant_id: {type: string, minLength: 1, maxLength: 64}
         days: {type: integer, minimum: 1, maximum: 365}
+    answer: extended
     results:
       extended:
-        schema:
+        description: The grant expires later.
+        data:
           type: object
           additionalProperties: false
           required: [expires_at]
@@ -101,9 +109,11 @@ steps:
       required: [grant_id]
       properties:
         grant_id: {type: string, minLength: 1, maxLength: 64}
+    answer: revoked
     results:
       revoked:
-        schema:
+        description: The person is no longer in the group through this grant.
+        data:
           type: object
           additionalProperties: false
           required: []

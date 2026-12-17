@@ -1,4 +1,3 @@
-icon: intruder
 steps:
   read_finding:
     description: Reads one vulnerability finding with its package, versions and remediation.
@@ -8,9 +7,11 @@ steps:
       required: [finding]
       properties:
         finding: {type: string, minLength: 1, maxLength: 64}
+    answer: found
     results:
       found:
-        schema:
+        description: The finding exists.
+        data:
           type: object
           additionalProperties: false
           required: [finding_id, title, severity, cve, package, installed_version, fixed_version, target, description, remediation]
@@ -37,7 +38,8 @@ steps:
           description: The HTTP/2 server lets a client open and reset streams without limit, which exhausts the server's CPU.
           remediation: Upgrade golang.org/x/net to 0.17.0 or later.
       not_found:
-        schema:
+        description: The scanner has no finding with the ID.
+        data:
           type: object
           additionalProperties: false
           required: []
@@ -52,9 +54,11 @@ steps:
       required: [finding]
       properties:
         finding: {type: string, minLength: 1, maxLength: 64}
+    answer: requested
     results:
       requested:
-        schema:
+        description: The scan is queued.
+        data:
           type: object
           additionalProperties: false
           required: [scan_id]
@@ -63,7 +67,8 @@ steps:
         example: {scan_id: scan_30417}
     events:
       fixed:
-        schema:
+        description: The scan no longer reports the finding.
+        data:
           type: object
           additionalProperties: false
           required: [scanned_at]
@@ -71,7 +76,8 @@ steps:
             scanned_at: {type: string, maxLength: 32}
         example: {scanned_at: "2026-12-18T09:30:00Z"}
       still_present:
-        schema:
+        description: The scan still reports the finding.
+        data:
           type: object
           additionalProperties: false
           required: [scanned_at]

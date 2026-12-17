@@ -1,4 +1,3 @@
-icon: modal
 steps:
   start_call:
     description: Starts a call of a function of a deployed Modal app with JSON arguments, answers started with the call, and then reports how the call ended to a wait on its registration.
@@ -10,9 +9,11 @@ steps:
         app: {type: string, minLength: 1, maxLength: 64}
         function: {type: string, minLength: 1, maxLength: 64}
         arguments: {type: string, minLength: 2, maxLength: 65536}
+    answer: started
     results:
       started:
-        schema:
+        description: The call is running or queued.
+        data:
           type: object
           additionalProperties: false
           required: [call_id]
@@ -21,7 +22,8 @@ steps:
         example: {call_id: fc-01JF8Z3Q7W2M9C4T6B1XKD5VHN}
     events:
       succeeded:
-        schema:
+        description: The function returned.
+        data:
           type: object
           additionalProperties: false
           required: [output, gpu_hours]
@@ -32,7 +34,8 @@ steps:
           output: '{"checkpoint": "/checkpoints/support-router/run-2/final", "train_loss": 0.41, "macro_f1": 0.87, "baseline_macro_f1": 0.82, "per_class_f1": {"billing": 0.91, "payments": 0.88, "compliance": 0.79, "other": 0.90}}'
           gpu_hours: 2.4
       errored:
-        schema:
+        description: The function raised an error.
+        data:
           type: object
           additionalProperties: false
           required: [error]
@@ -40,7 +43,8 @@ steps:
             error: {type: string, maxLength: 8192}
         example: {error: "torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.50 GiB."}
       expired:
-        schema:
+        description: The call ran into the function's timeout.
+        data:
           type: object
           additionalProperties: false
           required: []
@@ -55,9 +59,11 @@ steps:
       required: [call_id]
       properties:
         call_id: {type: string, minLength: 1, maxLength: 64}
+    answer: stopped
     results:
       stopped:
-        schema:
+        description: The call is not running.
+        data:
           type: object
           additionalProperties: false
           required: []

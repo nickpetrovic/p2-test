@@ -1,4 +1,3 @@
-icon: sardine
 steps:
   read_business:
     description: Reads a business customer's application with its owners and documents, and then reports new documents to a wait on its registration.
@@ -8,9 +7,11 @@ steps:
       required: [application]
       properties:
         application: {type: string, minLength: 1, maxLength: 64}
+    answer: found
     results:
       found:
-        schema:
+        description: The application exists.
+        data:
           type: object
           additionalProperties: false
           required: [application, legal_name, website, country, registration_number, industry, expected_monthly_volume_usd, owners, documents]
@@ -59,7 +60,8 @@ steps:
             - {kind: certificate_of_incorporation, name: contrato-social.pdf}
             - {kind: proof_of_address, name: conta-de-luz.pdf}
       not_found:
-        schema:
+        description: No application has the ID.
+        data:
           type: object
           additionalProperties: false
           required: []
@@ -67,7 +69,8 @@ steps:
         example: {}
     events:
       documents_uploaded:
-        schema:
+        description: The applicant uploaded documents.
+        data:
           type: object
           additionalProperties: false
           required: [count]
@@ -85,9 +88,11 @@ steps:
         name: {type: string, minLength: 1, maxLength: 255}
         kind: {type: string, enum: [business, person]}
         country: {type: string, maxLength: 2}
+    answer: clear
     results:
       clear:
-        schema:
+        description: No list and no adverse media names the business or person.
+        data:
           type: object
           additionalProperties: false
           required: [name]
@@ -95,7 +100,8 @@ steps:
             name: {type: string, maxLength: 255}
         example: {name: Marina Costa}
       hits:
-        schema:
+        description: At least one list or news item may name the business or person.
+        data:
           type: object
           additionalProperties: false
           required: [name, matches]
@@ -126,9 +132,11 @@ steps:
       properties:
         application: {type: string, minLength: 1, maxLength: 64}
         message: {type: string, minLength: 1, maxLength: 4096}
+    answer: requested
     results:
       requested:
-        schema:
+        description: The applicant was asked for the documents.
+        data:
           type: object
           additionalProperties: false
           required: [request_id]
@@ -146,9 +154,11 @@ steps:
         application: {type: string, minLength: 1, maxLength: 64}
         decision: {type: string, minLength: 1, maxLength: 32}
         memo: {type: string, minLength: 1, maxLength: 16384}
+    answer: recorded
     results:
       recorded:
-        schema:
+        description: The decision is on the application.
+        data:
           type: object
           additionalProperties: false
           required: [decision]

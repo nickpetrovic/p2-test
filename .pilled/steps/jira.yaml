@@ -1,4 +1,3 @@
-icon: jira
 steps:
   read_issue:
     description: Reads a Jira issue with its summary, description, reporter and status, and then reports replies and new attachments to a wait on its registration.
@@ -8,9 +7,11 @@ steps:
       required: [issue]
       properties:
         issue: {type: string, minLength: 1, maxLength: 64}
+    answer: found
     results:
       found:
-        schema:
+        description: The issue exists and the connection can read it.
+        data:
           type: object
           additionalProperties: false
           required: [key, summary, description, reporter, status, url]
@@ -30,7 +31,8 @@ steps:
           url: https://example.atlassian.net/browse/SEC-412
     events:
       replied:
-        schema:
+        description: Someone commented on the issue.
+        data:
           type: object
           additionalProperties: false
           required: [author, body]
@@ -39,7 +41,8 @@ steps:
             body: {type: string, maxLength: 32768}
         example: {author: dana@example.com, body: The vendor sent the bridge letter and the penetration test summary. Both are attached.}
       attachment_added:
-        schema:
+        description: Someone attached documents to the issue.
+        data:
           type: object
           additionalProperties: false
           required: [author, count]
@@ -56,9 +59,11 @@ steps:
       required: [issue]
       properties:
         issue: {type: string, minLength: 1, maxLength: 64}
+    answer: read
     results:
       read:
-        schema:
+        description: The issue has at least one attachment whose text could be read.
+        data:
           type: object
           additionalProperties: false
           required: [attachments]
@@ -78,7 +83,8 @@ steps:
             - name: lumen-soc2-type2-2026.pdf
               text: "Independent service auditor's report. Period: 1 October 2025 to 30 September 2026. Opinion: unqualified. Exception: 2 of 25 sampled terminated users kept access beyond one business day. Complementary user entity controls: the user entity reviews its own user list every quarter."
       none:
-        schema:
+        description: The issue has no attachment.
+        data:
           type: object
           additionalProperties: false
           required: []
@@ -94,9 +100,11 @@ steps:
       properties:
         issue: {type: string, minLength: 1, maxLength: 64}
         body: {type: string, minLength: 1, maxLength: 32768}
+    answer: commented
     results:
       commented:
-        schema:
+        description: The comment is on the issue.
+        data:
           type: object
           additionalProperties: false
           required: [url]
@@ -113,9 +121,11 @@ steps:
       properties:
         issue: {type: string, minLength: 1, maxLength: 64}
         status: {type: string, minLength: 1, maxLength: 64}
+    answer: transitioned
     results:
       transitioned:
-        schema:
+        description: The issue is in the status.
+        data:
           type: object
           additionalProperties: false
           required: [status]
@@ -133,9 +143,11 @@ steps:
         project: {type: string, minLength: 1, maxLength: 32}
         summary: {type: string, minLength: 1, maxLength: 255}
         description: {type: string, maxLength: 32768}
+    answer: created
     results:
       created:
-        schema:
+        description: The issue is created.
+        data:
           type: object
           additionalProperties: false
           required: [key, url]

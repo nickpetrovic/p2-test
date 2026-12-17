@@ -1,4 +1,3 @@
-icon: slack
 steps:
   post_message:
     description: Posts a message to a channel.
@@ -9,9 +8,11 @@ steps:
       properties:
         channel: {type: string, minLength: 1, maxLength: 80}
         text: {type: string, minLength: 1, maxLength: 40000}
+    answer: posted
     results:
       posted:
-        schema:
+        description: The message is in the channel.
+        data:
           type: object
           additionalProperties: false
           required: [url]
@@ -28,9 +29,11 @@ steps:
       properties:
         email: {type: string, minLength: 3, maxLength: 320}
         text: {type: string, minLength: 1, maxLength: 40000}
+    answer: sent
     results:
       sent:
-        schema:
+        description: The message is sent to the person.
+        data:
           type: object
           additionalProperties: false
           required: [url]
