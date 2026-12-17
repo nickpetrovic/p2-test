@@ -1,0 +1,65 @@
+icon: modal
+steps:
+  start_call:
+    description: Starts a call of a function of a deployed Modal app with JSON arguments, answers started with the call, and then reports how the call ended to a wait on its registration.
+    with:
+      type: object
+      additionalProperties: false
+      required: [app, function, arguments]
+      properties:
+        app: {type: string, minLength: 1, maxLength: 64}
+        function: {type: string, minLength: 1, maxLength: 64}
+        arguments: {type: string, minLength: 2, maxLength: 65536}
+    results:
+      started:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [call_id]
+          properties:
+            call_id: {type: string, maxLength: 64}
+        example: {call_id: fc-01JF8Z3Q7W2M9C4T6B1XKD5VHN}
+    events:
+      succeeded:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [output, gpu_hours]
+          properties:
+            output: {type: string, maxLength: 65536}
+            gpu_hours: {type: number, minimum: 0, maximum: 100000}
+        example:
+          output: '{"checkpoint": "/checkpoints/support-router/run-2/final", "train_loss": 0.41, "macro_f1": 0.87, "baseline_macro_f1": 0.82, "per_class_f1": {"billing": 0.91, "payments": 0.88, "compliance": 0.79, "other": 0.90}}'
+          gpu_hours: 2.4
+      errored:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [error]
+          properties:
+            error: {type: string, maxLength: 8192}
+        example: {error: "torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.50 GiB."}
+      expired:
+        schema:
+          type: object
+          additionalProperties: false
+          required: []
+          properties: {}
+        example: {}
+
+  cancel_call:
+    description: Cancels a call and stops its containers, and answers stopped also when the call had already ended.
+    with:
+      type: object
+      additionalProperties: false
+      required: [call_id]
+      properties:
+        call_id: {type: string, minLength: 1, maxLength: 64}
+    results:
+      stopped:
+        schema:
+          type: object
+          additionalProperties: false
+          required: []
+          properties: {}
+        example: {}

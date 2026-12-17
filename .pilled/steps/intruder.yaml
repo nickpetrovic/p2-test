@@ -1,0 +1,80 @@
+icon: intruder
+steps:
+  read_finding:
+    description: Reads one vulnerability finding with its package, versions and remediation.
+    with:
+      type: object
+      additionalProperties: false
+      required: [finding]
+      properties:
+        finding: {type: string, minLength: 1, maxLength: 64}
+    results:
+      found:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [finding_id, title, severity, cve, package, installed_version, fixed_version, target, description, remediation]
+          properties:
+            finding_id: {type: string, maxLength: 64}
+            title: {type: string, maxLength: 255}
+            severity: {type: string, enum: [low, medium, high, critical]}
+            cve: {type: string, maxLength: 32}
+            package: {type: string, maxLength: 255}
+            installed_version: {type: string, maxLength: 64}
+            fixed_version: {type: string, maxLength: 64}
+            target: {type: string, maxLength: 255}
+            description: {type: string, maxLength: 8192}
+            remediation: {type: string, maxLength: 8192}
+        example:
+          finding_id: "481223"
+          title: golang.org/x/net HTTP/2 rapid reset denial of service
+          severity: high
+          cve: CVE-2023-44487
+          package: golang.org/x/net
+          installed_version: 0.15.0
+          fixed_version: 0.17.0
+          target: api.example.com
+          description: The HTTP/2 server lets a client open and reset streams without limit, which exhausts the server's CPU.
+          remediation: Upgrade golang.org/x/net to 0.17.0 or later.
+      not_found:
+        schema:
+          type: object
+          additionalProperties: false
+          required: []
+          properties: {}
+        example: {}
+
+  request_rescan:
+    description: Asks for a new scan of a finding's target, and then reports the scan's outcome for the finding to a wait on its registration.
+    with:
+      type: object
+      additionalProperties: false
+      required: [finding]
+      properties:
+        finding: {type: string, minLength: 1, maxLength: 64}
+    results:
+      requested:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [scan_id]
+          properties:
+            scan_id: {type: string, maxLength: 64}
+        example: {scan_id: scan_30417}
+    events:
+      fixed:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [scanned_at]
+          properties:
+            scanned_at: {type: string, maxLength: 32}
+        example: {scanned_at: "2026-12-18T09:30:00Z"}
+      still_present:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [scanned_at]
+          properties:
+            scanned_at: {type: string, maxLength: 32}
+        example: {scanned_at: "2026-12-18T09:30:00Z"}

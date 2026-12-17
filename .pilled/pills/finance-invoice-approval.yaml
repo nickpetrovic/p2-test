@@ -1,0 +1,76 @@
+description: Match an invoice to its purchase order, have the budget owner approve it, remind the owner when the answer is late, and schedule the payment.
+inputs:
+  type: object
+  additionalProperties: false
+  required: [bill]
+  properties:
+    bill: {type: string, description: The ID of the bill., minLength: 1, maxLength: 64}
+steps:
+  - name: read the bill
+    step: ramp.read_bill
+    with: {bill: $inputs.bill}
+    register: bill
+
+  - name: handle the bill
+    when: {$bill.result: found}
+    block:
+      - name: read the purchase order
+        step: ramp.read_purchase_order
+        with: {purchase_order: $bill.data.purchase_order}
+        register: order
+
+      - name: list the vendor's earlier bills
+        step: ramp.list_vendor_bills
+        with: {vendor: $bill.data.vendor}
+        register: history
+
+      - name: match the invoice
+        agent: invoice-matcher
+        input: {bill: $bill, purchase_order: $order, earlier_bills: $history.data.bills}
+        register: match
+
+      - name: note the match on the bill
+        step: ramp.add_note
+        with: {bill: $inputs.bill, text: $match.data.memo}
+
+      - name: reject the duplicate
+        step: ramp.reject_bill
+        with: {bill: $inputs.bill, reason: $match.data.summary}
+        when: {$match.result: duplicate}
+
+      - name: get the approval
+        when: {$match.result: [matched, differences]}
+        block:
+          - name: ask the budget owner
+            step: ramp.request_approval
+            with: {bill: $inputs.bill, approver: $bill.data.budget_owner}
+            register: request
+
+          - name: wait for the answer
+            repeat:
+              until: {$answer.result: [approved, rejected]}
+              for: 21d
+            block:
+              - name: wait for the budget owner
+                wait: {on: $request, for: [approved, rejected, overdue]}
+                register: answer
+
+              - name: remind the budget owner
+                step: slack.send_direct_message
+                with: {email: $bill.data.budget_owner, text: A bill is waiting for your approval in Ramp. The match with its purchase order is in the bill's notes.}
+                when: {$answer.result: overdue}
+
+          - name: schedule the payment
+            step: ramp.schedule_payment
+            with: {bill: $inputs.bill}
+            when: {$answer.result: approved}
+
+          - name: reject the bill
+            step: ramp.reject_bill
+            with: {bill: $inputs.bill, reason: $answer.data.reason}
+            when: {$answer.result: rejected}
+
+rescue:
+  - name: tell finance it failed
+    step: slack.post_message
+    with: {channel: finance-operations, text: pilled could not finish matching a bill. Look at the run and handle the bill by hand.}

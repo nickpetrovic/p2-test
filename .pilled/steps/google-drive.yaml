@@ -1,0 +1,50 @@
+icon: google-drive
+steps:
+  read_document:
+    description: Reads the text of a document.
+    with:
+      type: object
+      additionalProperties: false
+      required: [document]
+      properties:
+        document: {type: string, minLength: 1, maxLength: 255}
+    results:
+      read:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [title, text]
+          properties:
+            title: {type: string, maxLength: 255}
+            text: {type: string, maxLength: 200000}
+        example:
+          title: Contract positions
+          text: "Liability: capped at the fees of the 12 months before the claim; fallback 24 months; never uncapped except for breach of confidentiality. Governing law: Delaware; fallback New York. Data: the vendor's DPA is acceptable when it names its subprocessors and gives 30 days' notice of a new one. Payment: net 30; fallback net 45."
+      not_found:
+        schema:
+          type: object
+          additionalProperties: false
+          required: []
+          properties: {}
+        example: {}
+
+  create_document:
+    description: Creates a document in a folder from text.
+    with:
+      type: object
+      additionalProperties: false
+      required: [folder, title, text]
+      properties:
+        folder: {type: string, minLength: 1, maxLength: 255}
+        title: {type: string, minLength: 1, maxLength: 255}
+        text: {type: string, minLength: 1, maxLength: 200000}
+    results:
+      created:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [document, url]
+          properties:
+            document: {type: string, maxLength: 255}
+            url: {type: string, maxLength: 2048}
+        example: {document: 1aB3dE5fG7, url: https://docs.google.com/document/d/1aB3dE5fG7}

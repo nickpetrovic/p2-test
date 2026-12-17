@@ -1,0 +1,111 @@
+icon: okta
+steps:
+  read_user:
+    description: Reads a person's title, department, manager and groups.
+    with:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email: {type: string, minLength: 3, maxLength: 320}
+    results:
+      found:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [email, title, department, manager, groups]
+          properties:
+            email: {type: string, maxLength: 320}
+            title: {type: string, maxLength: 255}
+            department: {type: string, maxLength: 255}
+            manager: {type: string, maxLength: 320}
+            groups:
+              type: array
+              maxItems: 200
+              items: {type: string, maxLength: 255}
+        example:
+          email: sam@example.com
+          title: Support Engineer
+          department: Customer Support
+          manager: lee@example.com
+          groups: [everyone, support, zendesk-agents]
+      not_found:
+        schema:
+          type: object
+          additionalProperties: false
+          required: []
+          properties: {}
+        example: {}
+
+  grant_access:
+    description: Adds a person to a group for a number of days, and then reports to a wait on its registration when the grant is about to expire and when it is removed.
+    with:
+      type: object
+      additionalProperties: false
+      required: [email, group, days]
+      properties:
+        email: {type: string, minLength: 3, maxLength: 320}
+        group: {type: string, minLength: 1, maxLength: 255}
+        days: {type: integer, minimum: 1, maximum: 365}
+    results:
+      granted:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [grant_id, expires_at]
+          properties:
+            grant_id: {type: string, maxLength: 64}
+            expires_at: {type: string, maxLength: 32}
+        example: {grant_id: grt_7d41, expires_at: "2027-01-16T00:00:00Z"}
+    events:
+      expiring:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [expires_at]
+          properties:
+            expires_at: {type: string, maxLength: 32}
+        example: {expires_at: "2027-01-16T00:00:00Z"}
+      removed:
+        schema:
+          type: object
+          additionalProperties: false
+          required: []
+          properties: {}
+        example: {}
+
+  extend_access:
+    description: Extends a grant by a number of days.
+    with:
+      type: object
+      additionalProperties: false
+      required: [grant_id, days]
+      properties:
+        grant_id: {type: string, minLength: 1, maxLength: 64}
+        days: {type: integer, minimum: 1, maximum: 365}
+    results:
+      extended:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [expires_at]
+          properties:
+            expires_at: {type: string, maxLength: 32}
+        example: {expires_at: "2027-02-15T00:00:00Z"}
+
+  revoke_access:
+    description: Removes a grant, and answers revoked also when it was already removed.
+    with:
+      type: object
+      additionalProperties: false
+      required: [grant_id]
+      properties:
+        grant_id: {type: string, minLength: 1, maxLength: 64}
+    results:
+      revoked:
+        schema:
+          type: object
+          additionalProperties: false
+          required: []
+          properties: {}
+        example: {}

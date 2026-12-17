@@ -4,24 +4,29 @@ inputs:
   additionalProperties: false
   required: [issue, repository]
   properties:
-    issue: {type: string, minLength: 1, maxLength: 64}
-    repository: {type: string, minLength: 3, maxLength: 200}
+    issue: {type: string, description: "The Linear issue, such as ENG-123.", minLength: 1, maxLength: 64}
+    repository: {type: string, description: "The repository, as owner/name.", minLength: 3, maxLength: 200}
 steps:
+  - name: read the ticket
+    step: linear.read_issue
+    with: {connection: linear, issue: $inputs.issue}
+    register: ticket
+
   - name: implement
     agent: implementer
     checkout: {repository: $inputs.repository}
-    input: {issue: $inputs.issue}
+    input: {issue: $ticket.data.identifier, title: $ticket.data.title, description: $ticket.data.description}
     verify: true
     register: change
 
   - name: say why the work is blocked
     step: linear.comment
-    with: {issue: $inputs.issue, body: $change.data.reason}
+    with: {issue: $ticket.data.issue, body: $change.data.reason}
     when: {$change.result: blocked}
 
   - name: open pull request
     step: github.open_pull_request
-    with: {repository: $inputs.repository, patch: $change.data.patch, title: $inputs.issue, body: $change.data.summary}
+    with: {repository: $inputs.repository, patch: $change.data.patch, title: $ticket.data.title, body: $change.data.summary}
     when: {$change.result: changed}
     register: pr
 
@@ -60,7 +65,7 @@ steps:
         when: {$answer.result: changed}
 
       - name: review
-        pill: code-review
+        pill: sdlc-code-review
         with: {repository: $pr.data.repository, pull_request: $pr.data.number}
         register: review
         when: {$event.result: quiet}
@@ -72,10 +77,10 @@ steps:
 
   - name: close the ticket
     step: linear.complete
-    with: {issue: $inputs.issue}
+    with: {issue: $ticket.data.issue}
     when: {$event.result: merged}
 
 rescue:
   - name: say it failed on the ticket
     step: linear.comment
-    with: {issue: $inputs.issue, body: pilled could not finish this ticket.}
+    with: {issue: $ticket.data.issue, body: pilled could not finish this ticket.}

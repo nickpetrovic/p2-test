@@ -1,0 +1,53 @@
+description: Analyze an email an employee reported, have security confirm an attack, remove the email from every mailbox and answer the reporter.
+inputs:
+  type: object
+  additionalProperties: false
+  required: [message_id]
+  properties:
+    message_id: {type: string, description: The ID of the reported message., minLength: 1, maxLength: 255}
+steps:
+  - name: read the reported email
+    step: gmail.read_reported_message
+    with: {message_id: $inputs.message_id}
+    register: message
+
+  - name: handle the email
+    when: {$message.result: found}
+    block:
+      - name: analyze the email
+        agent: phishing-analyst
+        input: {message: $message}
+        register: verdict
+
+      - name: ask security to confirm
+        ask:
+          question: The analysis is in the run's step "analyze the email". Remove this email from every mailbox and block its sender?
+          choices: [remove, leave]
+          who: admins
+        when: {$verdict.result: [malicious, suspicious]}
+        register: confirmation
+
+      - name: remove the email from every mailbox
+        step: gmail.quarantine_message
+        loop: $message.data.recipients
+        with: {message_id: $inputs.message_id, mailbox: $item}
+        when: {$confirmation.result: remove}
+
+      - name: block the sender
+        step: gmail.block_sender
+        with: {sender: $message.data.sender}
+        when: {$confirmation.result: remove}
+
+      - name: open an incident
+        step: jira.create_issue
+        with: {project: ISX, summary: $message.data.subject, description: $verdict.data.summary}
+        when: {$verdict.result: malicious, $confirmation.result: remove}
+
+      - name: answer the reporter
+        step: slack.send_direct_message
+        with: {email: $message.data.reporter, text: $verdict.data.reply_to_reporter}
+
+rescue:
+  - name: tell security it failed
+    step: slack.post_message
+    with: {channel: security, text: pilled could not finish the analysis of a reported email. Look at the run and handle the report by hand.}

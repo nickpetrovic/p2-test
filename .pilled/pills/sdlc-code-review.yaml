@@ -1,0 +1,37 @@
+description: Review a pull request at its head commit and publish the findings as a comment-only review.
+inputs:
+  type: object
+  additionalProperties: false
+  required: [repository, pull_request]
+  properties:
+    repository: {type: string, description: "The repository, as owner/name.", minLength: 3, maxLength: 200}
+    pull_request: {type: integer, description: The pull request number., minimum: 1, maximum: 2147483647}
+outputs: published
+steps:
+  - name: read the pull request
+    step: github.read_pull_request
+    with: {repository: $inputs.repository, pull_request: $inputs.pull_request}
+    register: pull_request
+
+  - name: review
+    agent: reviewer
+    checkout:
+      repository: $pull_request.data.repository
+      commit: $pull_request.data.head_commit
+      base: $pull_request.data.base_commit
+    input: {title: $pull_request.data.title, description: $pull_request.data.description}
+    register: review
+
+  - name: publish the review
+    step: github.publish_review
+    with:
+      repository: $pull_request.data.repository
+      pull_request: $pull_request.data.number
+      base_commit: $pull_request.data.base_commit
+      head_commit: $pull_request.data.head_commit
+      verdict: $review.result
+      summary: $review.data.summary
+      findings: $review.data.findings
+      change_paths: $review.change.paths
+      coverage: $review.data.coverage
+    register: published

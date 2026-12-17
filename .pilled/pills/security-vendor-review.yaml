@@ -1,0 +1,127 @@
+description: Review a vendor's security from a request ticket, recommend a decision, and record what a person decides.
+inputs:
+  type: object
+  additionalProperties: false
+  required: [ticket]
+  properties:
+    ticket: {type: string, description: "The Jira issue of the vendor security review request, such as SEC-412.", minLength: 1, maxLength: 64}
+steps:
+  - name: read the request
+    step: jira.read_issue
+    with: {issue: $inputs.ticket}
+    register: request
+
+  - name: read the request form
+    agent: vendor-intake-reader
+    input: {summary: $request.data.summary, description: $request.data.description, reporter: $request.data.reporter}
+    register: intake
+
+  - name: ask the requester for what is missing
+    step: jira.add_comment
+    with: {issue: $inputs.ticket, body: $intake.data.question}
+    when: {$intake.result: incomplete}
+
+  - name: review the vendor
+    when: {$intake.result: complete}
+    block:
+      - name: read the attached reports
+        step: jira.read_attachments
+        with: {issue: $inputs.ticket}
+        register: attachments
+
+      - name: research the vendor
+        agent: vendor-researcher
+        input: {vendor: $intake.data.vendor_name, website: $intake.data.website, data_shared: $intake.data.data_shared}
+        register: research
+
+      - name: read the assurance report
+        agent: assurance-report-reader
+        input: {vendor: $intake.data.vendor_name, purpose: $intake.data.purpose, data_shared: $intake.data.data_shared, attachments: $attachments.data.attachments}
+        when: {$attachments.result: read}
+        register: report
+
+      - name: assess the risk
+        agent: vendor-risk-assessor
+        input: {request: $intake, research: $research, report: $report}
+        register: assessment
+
+      - name: post the recommendation
+        step: jira.add_comment
+        with: {issue: $inputs.ticket, body: $assessment.data.comment}
+
+      - name: decide
+        repeat:
+          until: {$decision.result: [approve, deny]}
+          for: 30d
+        block:
+          - name: ask security for the decision
+            ask:
+              question: The recommendation is on the ticket. Approve the vendor, deny it, or ask the vendor for more?
+              choices: [approve, deny, ask_for_more]
+              who: admins
+            register: decision
+
+          - name: wait for the sponsor's reply
+            wait: {on: $request, for: [replied, attachment_added]}
+            when: {$decision.result: ask_for_more}
+            register: reply
+
+          - name: read the new documents
+            step: jira.read_attachments
+            with: {issue: $inputs.ticket}
+            when: {$reply.result: [replied, attachment_added]}
+            register: new_attachments
+
+          - name: read the new assurance report
+            agent: assurance-report-reader
+            input: {vendor: $intake.data.vendor_name, purpose: $intake.data.purpose, data_shared: $intake.data.data_shared, attachments: $new_attachments.data.attachments}
+            when: {$new_attachments.result: read}
+            register: new_report
+
+          - name: assess the risk again
+            agent: vendor-risk-assessor
+            continue: assess the risk
+            instructions: Assess again with the reply and the new documents, and say what changed.
+            input: {reply: $reply, report: $new_report}
+            when: {$reply.result: [replied, attachment_added]}
+            register: reassessment
+
+          - name: post the new recommendation
+            step: jira.add_comment
+            with: {issue: $inputs.ticket, body: $reassessment.data.comment}
+            when: {$reassessment.result: assessed}
+
+      - name: write the record
+        agent: vendor-risk-assessor
+        continue: assess the risk
+        instructions: Write the record of the person's decision.
+        input: {decision: $decision.result}
+        register: record
+
+      - name: save the vendor
+        step: vanta.save_vendor
+        with:
+          name: $intake.data.vendor_name
+          website: $intake.data.website
+          risk_tier: $record.data.risk_tier
+          decision: $decision.result
+          summary: $record.data.rationale
+
+      - name: post the decision
+        step: jira.add_comment
+        with: {issue: $inputs.ticket, body: $record.data.comment}
+
+      - name: close the request as approved
+        step: jira.transition_issue
+        with: {issue: $inputs.ticket, status: Approved}
+        when: {$decision.result: approve}
+
+      - name: close the request as denied
+        step: jira.transition_issue
+        with: {issue: $inputs.ticket, status: Denied}
+        when: {$decision.result: deny}
+
+rescue:
+  - name: say it failed on the ticket
+    step: jira.add_comment
+    with: {issue: $inputs.ticket, body: pilled could not finish this vendor security review. A person has to take it over.}

@@ -1,0 +1,101 @@
+icon: gmail
+steps:
+  read_reported_message:
+    description: Reads an email that an employee reported as suspicious, with its headers, links, attachments and every mailbox that received it.
+    with:
+      type: object
+      additionalProperties: false
+      required: [message_id]
+      properties:
+        message_id: {type: string, minLength: 1, maxLength: 255}
+    results:
+      found:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [reporter, sender, reply_to, subject, received_at, spf, dkim, dmarc, links, attachments, recipients, body]
+          properties:
+            reporter: {type: string, maxLength: 320}
+            sender: {type: string, maxLength: 320}
+            reply_to: {type: string, maxLength: 320}
+            subject: {type: string, maxLength: 998}
+            received_at: {type: string, maxLength: 32}
+            spf: {type: string, enum: [pass, fail, none]}
+            dkim: {type: string, enum: [pass, fail, none]}
+            dmarc: {type: string, enum: [pass, fail, none]}
+            links:
+              type: array
+              maxItems: 50
+              items: {type: string, maxLength: 2048}
+            attachments:
+              type: array
+              maxItems: 20
+              items:
+                type: object
+                additionalProperties: false
+                required: [name, sha256]
+                properties:
+                  name: {type: string, maxLength: 255}
+                  sha256: {type: string, maxLength: 64}
+            recipients:
+              type: array
+              maxItems: 500
+              items: {type: string, maxLength: 320}
+            body: {type: string, maxLength: 100000}
+        example:
+          reporter: sam@example.com
+          sender: it-helpdesk@examp1e-support.com
+          reply_to: helpdesk.team@mailbox.example.net
+          subject: "Action required: your password expires today"
+          received_at: "2026-12-17T14:02:11Z"
+          spf: fail
+          dkim: none
+          dmarc: fail
+          links: ["https://examp1e-support.com/sso/login"]
+          attachments: []
+          recipients: [sam@example.com, lee@example.com, priya@example.com]
+          body: Your password expires today. Sign in at the link below within 2 hours to keep your account.
+      not_found:
+        schema:
+          type: object
+          additionalProperties: false
+          required: []
+          properties: {}
+        example: {}
+
+  quarantine_message:
+    description: Moves one copy of a message out of a mailbox into quarantine, and answers quarantined also when the copy is already gone.
+    with:
+      type: object
+      additionalProperties: false
+      required: [message_id, mailbox]
+      properties:
+        message_id: {type: string, minLength: 1, maxLength: 255}
+        mailbox: {type: string, minLength: 3, maxLength: 320}
+    results:
+      quarantined:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [mailbox]
+          properties:
+            mailbox: {type: string, maxLength: 320}
+        example: {mailbox: lee@example.com}
+
+  block_sender:
+    description: Blocks a sender address for the whole organization.
+    with:
+      type: object
+      additionalProperties: false
+      required: [sender]
+      properties:
+        sender: {type: string, minLength: 3, maxLength: 320}
+    results:
+      blocked:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [rule_id]
+          properties:
+            rule_id: {type: string, maxLength: 64}
+        example: {rule_id: blk_2c90}

@@ -1,0 +1,224 @@
+icon: ramp
+steps:
+  read_bill:
+    description: Reads a bill with its vendor, amount, line items, purchase order and budget owner.
+    with:
+      type: object
+      additionalProperties: false
+      required: [bill]
+      properties:
+        bill: {type: string, minLength: 1, maxLength: 64}
+    results:
+      found:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [bill, vendor, invoice_number, amount_cents, currency, due_date, purchase_order, budget_owner, line_items, document]
+          properties:
+            bill: {type: string, maxLength: 64}
+            vendor: {type: string, maxLength: 255}
+            invoice_number: {type: string, maxLength: 64}
+            amount_cents: {type: integer, minimum: 0, maximum: 100000000000}
+            currency: {type: string, maxLength: 3}
+            due_date: {type: string, maxLength: 10}
+            purchase_order: {type: string, maxLength: 64}
+            budget_owner: {type: string, maxLength: 320}
+            line_items:
+              type: array
+              maxItems: 200
+              items:
+                type: object
+                additionalProperties: false
+                required: [description, quantity, unit_price_cents]
+                properties:
+                  description: {type: string, maxLength: 500}
+                  quantity: {type: integer, minimum: 0, maximum: 1000000}
+                  unit_price_cents: {type: integer, minimum: 0, maximum: 100000000000}
+            document: {type: string, maxLength: 100000}
+        example:
+          bill: bill_20417
+          vendor: Northwind Observability
+          invoice_number: INV-2026-1187
+          amount_cents: 1380000
+          currency: USD
+          due_date: "2027-01-15"
+          purchase_order: PO-3391
+          budget_owner: lee@example.com
+          line_items:
+            - {description: "Platform subscription, December 2026", quantity: 1, unit_price_cents: 1200000}
+            - {description: Log ingestion overage, quantity: 18, unit_price_cents: 10000}
+          document: "Invoice INV-2026-1187. Northwind Observability. Platform subscription December 2026: $12,000.00. Log ingestion overage 18 units at $100.00: $1,800.00. Total due: $13,800.00. Terms: net 30."
+      not_found:
+        schema:
+          type: object
+          additionalProperties: false
+          required: []
+          properties: {}
+        example: {}
+
+  read_purchase_order:
+    description: Reads a purchase order with its approved amount and terms, and answers not_found when the bill names none.
+    with:
+      type: object
+      additionalProperties: false
+      required: [purchase_order]
+      properties:
+        purchase_order: {type: string, maxLength: 64}
+    results:
+      found:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [purchase_order, vendor, approved_amount_cents, billed_amount_cents, currency, terms]
+          properties:
+            purchase_order: {type: string, maxLength: 64}
+            vendor: {type: string, maxLength: 255}
+            approved_amount_cents: {type: integer, minimum: 0, maximum: 100000000000}
+            billed_amount_cents: {type: integer, minimum: 0, maximum: 100000000000}
+            currency: {type: string, maxLength: 3}
+            terms: {type: string, maxLength: 8192}
+        example:
+          purchase_order: PO-3391
+          vendor: Northwind Observability
+          approved_amount_cents: 14400000
+          billed_amount_cents: 13200000
+          currency: USD
+          terms: "12 months at $12,000 per month, 2026. Overage on log ingestion at $80 per unit. Net 30."
+      not_found:
+        schema:
+          type: object
+          additionalProperties: false
+          required: []
+          properties: {}
+        example: {}
+
+  list_vendor_bills:
+    description: Lists a vendor's bills of the last 12 months.
+    with:
+      type: object
+      additionalProperties: false
+      required: [vendor]
+      properties:
+        vendor: {type: string, minLength: 1, maxLength: 255}
+    results:
+      listed:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [bills]
+          properties:
+            bills:
+              type: array
+              maxItems: 200
+              items:
+                type: object
+                additionalProperties: false
+                required: [bill, invoice_number, amount_cents, state]
+                properties:
+                  bill: {type: string, maxLength: 64}
+                  invoice_number: {type: string, maxLength: 64}
+                  amount_cents: {type: integer, minimum: 0, maximum: 100000000000}
+                  state: {type: string, maxLength: 32}
+        example:
+          bills:
+            - {bill: bill_19802, invoice_number: INV-2026-1102, amount_cents: 1200000, state: paid}
+            - {bill: bill_19455, invoice_number: INV-2026-1019, amount_cents: 1200000, state: paid}
+
+  add_note:
+    description: Adds a note to a bill.
+    with:
+      type: object
+      additionalProperties: false
+      required: [bill, text]
+      properties:
+        bill: {type: string, minLength: 1, maxLength: 64}
+        text: {type: string, minLength: 1, maxLength: 16384}
+    results:
+      noted:
+        schema:
+          type: object
+          additionalProperties: false
+          required: []
+          properties: {}
+        example: {}
+
+  request_approval:
+    description: Asks a bill's budget owner to approve it, and then reports the answer, or that it is overdue, to a wait on its registration.
+    with:
+      type: object
+      additionalProperties: false
+      required: [bill, approver]
+      properties:
+        bill: {type: string, minLength: 1, maxLength: 64}
+        approver: {type: string, minLength: 3, maxLength: 320}
+    results:
+      requested:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [approver]
+          properties:
+            approver: {type: string, maxLength: 320}
+        example: {approver: lee@example.com}
+    events:
+      approved:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [approver]
+          properties:
+            approver: {type: string, maxLength: 320}
+        example: {approver: lee@example.com}
+      rejected:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [approver, reason]
+          properties:
+            approver: {type: string, maxLength: 320}
+            reason: {type: string, maxLength: 2048}
+        example: {approver: lee@example.com, reason: The overage rate is above the contract's.}
+      overdue:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [days_waiting]
+          properties:
+            days_waiting: {type: integer, minimum: 1, maximum: 365}
+        example: {days_waiting: 3}
+
+  schedule_payment:
+    description: Schedules a bill's payment for its due date.
+    with:
+      type: object
+      additionalProperties: false
+      required: [bill]
+      properties:
+        bill: {type: string, minLength: 1, maxLength: 64}
+    results:
+      scheduled:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [payment_date]
+          properties:
+            payment_date: {type: string, maxLength: 10}
+        example: {payment_date: "2027-01-15"}
+
+  reject_bill:
+    description: Rejects a bill with a reason, so it is not paid.
+    with:
+      type: object
+      additionalProperties: false
+      required: [bill, reason]
+      properties:
+        bill: {type: string, minLength: 1, maxLength: 64}
+        reason: {type: string, minLength: 1, maxLength: 2048}
+    results:
+      rejected:
+        schema:
+          type: object
+          additionalProperties: false
+          required: []
+          properties: {}
+        example: {}

@@ -1,0 +1,84 @@
+icon: vanta
+steps:
+  save_vendor:
+    description: Creates or updates a vendor in Vanta with its risk tier and the decision of its security review.
+    with:
+      type: object
+      additionalProperties: false
+      required: [name, website, risk_tier, decision, summary]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 255}
+        website: {type: string, maxLength: 2048}
+        risk_tier: {type: string, maxLength: 32}
+        decision: {type: string, maxLength: 32}
+        summary: {type: string, maxLength: 8192}
+    results:
+      saved:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [vendor_id, url]
+          properties:
+            vendor_id: {type: string, maxLength: 64}
+            url: {type: string, maxLength: 2048}
+        example: {vendor_id: vnd_5f2c1a, url: https://app.vanta.com/vendors/vnd_5f2c1a}
+
+  list_controls:
+    description: Lists the controls of a framework that need evidence for a period.
+    with:
+      type: object
+      additionalProperties: false
+      required: [framework, period]
+      properties:
+        framework: {type: string, minLength: 1, maxLength: 32}
+        period: {type: string, minLength: 1, maxLength: 32}
+    results:
+      listed:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [controls]
+          properties:
+            controls:
+              type: array
+              maxItems: 100
+              items:
+                type: object
+                additionalProperties: false
+                required: [control_id, name, owner, evidence_request]
+                properties:
+                  control_id: {type: string, maxLength: 64}
+                  name: {type: string, maxLength: 255}
+                  owner: {type: string, maxLength: 320}
+                  evidence_request: {type: string, maxLength: 2048}
+        example:
+          controls:
+            - control_id: NET-3
+              name: Firewall rules are reviewed every year
+              owner: nick@example.com
+              evidence_request: The production security group rules and the record of this year's review.
+            - control_id: IAM-7
+              name: Access of terminated employees is removed within one business day
+              owner: priya@example.com
+              evidence_request: The list of people who left in the period with the time each account was disabled.
+
+  upload_evidence:
+    description: Uploads one document as the evidence of a control for a period.
+    with:
+      type: object
+      additionalProperties: false
+      required: [control_id, period, title, content]
+      properties:
+        control_id: {type: string, minLength: 1, maxLength: 64}
+        period: {type: string, minLength: 1, maxLength: 32}
+        title: {type: string, minLength: 1, maxLength: 255}
+        content: {type: string, minLength: 1, maxLength: 200000}
+    results:
+      uploaded:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [document_id]
+          properties:
+            document_id: {type: string, maxLength: 64}
+        example: {document_id: doc_91b7}

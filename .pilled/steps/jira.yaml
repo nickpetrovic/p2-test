@@ -1,0 +1,145 @@
+icon: jira
+steps:
+  read_issue:
+    description: Reads a Jira issue with its summary, description, reporter and status, and then reports replies and new attachments to a wait on its registration.
+    with:
+      type: object
+      additionalProperties: false
+      required: [issue]
+      properties:
+        issue: {type: string, minLength: 1, maxLength: 64}
+    results:
+      found:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [key, summary, description, reporter, status, url]
+          properties:
+            key: {type: string, maxLength: 64}
+            summary: {type: string, maxLength: 255}
+            description: {type: string, maxLength: 32768}
+            reporter: {type: string, maxLength: 320}
+            status: {type: string, maxLength: 64}
+            url: {type: string, maxLength: 2048}
+        example:
+          key: SEC-412
+          summary: Vendor security review for Lumen Analytics
+          description: "Vendor: Lumen Analytics. Website: https://lumen-analytics.example. Business sponsor: dana@example.com. Data shared: customer names, email addresses and transaction amounts. Report: SOC 2 Type II attached."
+          reporter: dana@example.com
+          status: Open
+          url: https://example.atlassian.net/browse/SEC-412
+    events:
+      replied:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [author, body]
+          properties:
+            author: {type: string, maxLength: 320}
+            body: {type: string, maxLength: 32768}
+        example: {author: dana@example.com, body: The vendor sent the bridge letter and the penetration test summary. Both are attached.}
+      attachment_added:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [author, count]
+          properties:
+            author: {type: string, maxLength: 320}
+            count: {type: integer, minimum: 1, maximum: 100}
+        example: {author: dana@example.com, count: 2}
+
+  read_attachments:
+    description: Reads the text of the documents attached to a Jira issue, and answers none when it has no attachment.
+    with:
+      type: object
+      additionalProperties: false
+      required: [issue]
+      properties:
+        issue: {type: string, minLength: 1, maxLength: 64}
+    results:
+      read:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [attachments]
+          properties:
+            attachments:
+              type: array
+              maxItems: 10
+              items:
+                type: object
+                additionalProperties: false
+                required: [name, text]
+                properties:
+                  name: {type: string, maxLength: 255}
+                  text: {type: string, maxLength: 200000}
+        example:
+          attachments:
+            - name: lumen-soc2-type2-2026.pdf
+              text: "Independent service auditor's report. Period: 1 October 2025 to 30 September 2026. Opinion: unqualified. Exception: 2 of 25 sampled terminated users kept access beyond one business day. Complementary user entity controls: the user entity reviews its own user list every quarter."
+      none:
+        schema:
+          type: object
+          additionalProperties: false
+          required: []
+          properties: {}
+        example: {}
+
+  add_comment:
+    description: Comments on a Jira issue.
+    with:
+      type: object
+      additionalProperties: false
+      required: [issue, body]
+      properties:
+        issue: {type: string, minLength: 1, maxLength: 64}
+        body: {type: string, minLength: 1, maxLength: 32768}
+    results:
+      commented:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [url]
+          properties:
+            url: {type: string, maxLength: 2048}
+        example: {url: "https://example.atlassian.net/browse/SEC-412?focusedCommentId=10231"}
+
+  transition_issue:
+    description: Moves a Jira issue to a status.
+    with:
+      type: object
+      additionalProperties: false
+      required: [issue, status]
+      properties:
+        issue: {type: string, minLength: 1, maxLength: 64}
+        status: {type: string, minLength: 1, maxLength: 64}
+    results:
+      transitioned:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [status]
+          properties:
+            status: {type: string, maxLength: 64}
+        example: {status: Done}
+
+  create_issue:
+    description: Creates a Jira issue in a project.
+    with:
+      type: object
+      additionalProperties: false
+      required: [project, summary, description]
+      properties:
+        project: {type: string, minLength: 1, maxLength: 32}
+        summary: {type: string, minLength: 1, maxLength: 255}
+        description: {type: string, maxLength: 32768}
+    results:
+      created:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [key, url]
+          properties:
+            key: {type: string, maxLength: 64}
+            url: {type: string, maxLength: 2048}
+        example: {key: ISX-88, url: https://example.atlassian.net/browse/ISX-88}

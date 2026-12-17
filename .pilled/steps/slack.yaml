@@ -1,0 +1,39 @@
+icon: slack
+steps:
+  post_message:
+    description: Posts a message to a channel.
+    with:
+      type: object
+      additionalProperties: false
+      required: [channel, text]
+      properties:
+        channel: {type: string, minLength: 1, maxLength: 80}
+        text: {type: string, minLength: 1, maxLength: 40000}
+    results:
+      posted:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [url]
+          properties:
+            url: {type: string, maxLength: 2048}
+        example: {url: https://example.slack.com/archives/C0SECURITY/p1766000000000100}
+
+  send_direct_message:
+    description: Sends a direct message to the person with an email address.
+    with:
+      type: object
+      additionalProperties: false
+      required: [email, text]
+      properties:
+        email: {type: string, minLength: 3, maxLength: 320}
+        text: {type: string, minLength: 1, maxLength: 40000}
+    results:
+      sent:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [url]
+          properties:
+            url: {type: string, maxLength: 2048}
+        example: {url: https://example.slack.com/archives/D0SAM/p1766000000000200}

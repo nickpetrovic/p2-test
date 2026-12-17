@@ -1,0 +1,48 @@
+description: Collect the evidence of every control of a framework for a period, have each control's owner sign it off, and open a ticket for each gap.
+inputs:
+  type: object
+  additionalProperties: false
+  required: [framework, period]
+  properties:
+    framework: {type: string, description: The framework whose controls need evidence., enum: [soc2, iso27001]}
+    period: {type: string, description: "The period, such as 2026-Q4.", minLength: 1, maxLength: 32}
+steps:
+  - name: list the controls
+    step: vanta.list_controls
+    with: {framework: $inputs.framework, period: $inputs.period}
+    register: controls
+
+  - name: collect each control's evidence
+    loop: $controls.data.controls
+    block:
+      - name: collect the evidence
+        agent: evidence-collector
+        input: {control: $item, period: $inputs.period}
+        register: evidence
+
+      - name: ask the control's owner to sign off
+        ask:
+          question: The evidence of this control is in the run's step "collect the evidence". Sign it off for upload?
+          choices: [sign_off, reject]
+          who: admins
+        when: {$evidence.result: collected}
+        register: sign_off
+
+      - name: upload the evidence
+        step: vanta.upload_evidence
+        with: {control_id: $item.control_id, period: $inputs.period, title: $evidence.data.title, content: $evidence.data.document}
+        when: {$sign_off.result: sign_off}
+
+      - name: open a ticket for the gap
+        step: jira.create_issue
+        with: {project: GRC, summary: $evidence.data.summary, description: $evidence.data.what_is_missing}
+        when: {$evidence.result: gap}
+
+  - name: say the collection is done
+    step: slack.post_message
+    with: {channel: compliance, text: pilled finished collecting the evidence of this period. Each gap has a ticket in GRC.}
+
+rescue:
+  - name: tell compliance it failed
+    step: slack.post_message
+    with: {channel: compliance, text: pilled could not finish collecting the evidence of this period. Look at the run for the control it stopped on.}
