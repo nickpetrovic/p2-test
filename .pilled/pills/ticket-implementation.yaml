@@ -1,119 +1,81 @@
-description: Implement a ticket, open its pull request and see it through review.
+description: Implement a Linear issue, open a pull request and look after it until it merges.
 inputs:
   type: object
   additionalProperties: false
-  required: [issue, repository, notify]
+  required: [issue, repository]
   properties:
-    issue: {type: string, description: The ticket., minLength: 1, maxLength: 64}
-    repository: {type: string, description: The repository., minLength: 3, maxLength: 200}
-    notify: {type: boolean, description: Whether to tell the owners.}
-outputs: implement
+    issue: {type: string, minLength: 1, maxLength: 64}
+    repository: {type: string, minLength: 3, maxLength: 200}
 steps:
   - name: implement
     agent: implementer
-    instructions: Implement the ticket and keep the change small.
     checkout: {repository: $inputs.repository}
     input: {issue: $inputs.issue}
-    verify: false
-    register: implement
+    verify: true
+    register: change
 
-  - name: comment
+  - name: say why the work is blocked
     step: linear.comment
-    with: {issue: $inputs.issue, body: $implement.data.reason}
-    when: {$implement.result: blocked}
+    with: {issue: $inputs.issue, body: $change.data.reason}
+    when: {$change.result: blocked}
 
-  - name: open
+  - name: open pull request
     step: github.open_pull_request
-    with: {repository: $inputs.repository, patch: $implement.data.patch, title: $inputs.issue, body: $implement.data.summary}
-    when: {$implement.result: changed}
-    register: open
+    with: {repository: $inputs.repository, patch: $change.data.patch, title: $inputs.issue, body: $change.data.summary}
+    when: {$change.result: changed}
+    register: pr
 
-  - name: review loop
+  - name: look after the pull request
+    when: {$pr.result: opened}
     repeat:
-      until: {$event.result: merged}
-      max: 5
+      until:
+        - {$event.result: [merged, closed]}
+        - {$decision.result: stop}
+      for: 14d
     block:
-      - name: wait for the review
-        wait: {on: $open, for: [merged, feedback]}
+      - name: wait for something to happen
+        wait: {on: $pr, for: [feedback, quiet, merged, closed, pushed_by_someone_else]}
         register: event
 
-      - name: answer
+      - name: ask before going on after someone else pushed
+        ask:
+          question: Someone else pushed to this branch. Should pilled keep working on it?
+          choices: [continue, stop]
+          who: admins
+        when: {$event.result: pushed_by_someone_else}
+        register: decision
+
+      - name: answer feedback
         agent: implementer
         checkout: {repository: $inputs.repository, commit: $event.data.head_commit}
         input: {feedback: $event.data.feedback}
         continue: implement
         verify: true
         when: {$event.result: feedback}
+        register: answer
+
+      - name: push the answer
+        step: github.update_pull_request
+        with: {repository: $pr.data.repository, pull_request: $pr.data.number, head_commit: $event.data.head_commit, patch: $answer.data.patch}
+        when: {$answer.result: changed}
+
+      - name: review
+        pill: code-review
+        with: {repository: $pr.data.repository, pull_request: $pr.data.number}
+        register: review
+        when: {$event.result: quiet}
+
+      - name: merge
+        step: github.merge
+        with: {repository: $pr.data.repository, pull_request: $pr.data.number, head_commit: $event.data.head_commit}
+        when: {$review.result: clean}
 
   - name: close the ticket
     step: linear.complete
     with: {issue: $inputs.issue}
     when: {$event.result: merged}
 
-  - name: notify
-    step: linear.comment
-    with: {issue: $inputs.issue, body: pilled is working on this ticket.}
-    when: {$inputs.notify: true}
-
-  - name: check each file
-    loop: $implement.data.files
-    block:
-      - name: lint
-        step: linear.comment
-        with: {issue: $inputs.issue, body: $item.path}
-        when: {$item.kind: test}
-
-  - name: label large
-    step: github.update_pull_request
-    with: {repository: $open.data.repository, pull_request: $open.data.number, head_commit: $open.data.head_commit, patch: $implement.data.patch}
-    when: {$implement.data.size: large}
-
-  - name: ask the owners
-    ask:
-      question: Merge the change?
-      choices: [approve, reject]
-      who: owners
-    when: {$implement.result: changed, $inputs.notify: true}
-    register: decision
-
-  - name: merge
-    step: github.merge
-    with: {repository: $open.data.repository, pull_request: $open.data.number, head_commit: $open.data.head_commit}
-    when:
-      - {$decision.result: approve, $implement.result: changed}
-      - {$event.result: merged}
-
-  - name: summarize
-    agent: implementer
-    checkout: {repository: $inputs.repository}
-    input: {issue: $inputs.issue}
-    when: the pull request changed more than ten files across the repository
-
-  - name: watch the checks
-    repeat:
-      until: {$checks.result: quiet}
-      for: 1h
-    block:
-      - name: wait for the checks
-        wait: {on: $open, for: [quiet]}
-        register: checks
-
-  - name: run the review
-    pill: code-review
-    with: {repository: $open.data.repository, pull_request: $open.data.number}
-    repeat:
-      until: {$review_run.result: clean}
-      max: 3
-    register: review_run
-
-  - name: post
-    step: linear.comment
-    loop: $implement.data.comments
-    with: {issue: $inputs.issue, body: $item.body}
-    when: {$review_run.result: clean}
-
 rescue:
-  - name: comment the failure
+  - name: say it failed on the ticket
     step: linear.comment
     with: {issue: $inputs.issue, body: pilled could not finish this ticket.}
-    when: {$implement.result: failed}
