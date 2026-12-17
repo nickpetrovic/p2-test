@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 	"time"
 
 	"github.com/nickpetrovic/p2-test/tally"
@@ -44,6 +45,16 @@ func newHandler(poll *tally.Poll) http.Handler {
 
 		if err := json.NewEncoder(w).Encode(poll.Results()); err != nil {
 			log.Printf("write the results: %v", err)
+		}
+	})
+
+	mux.HandleFunc("GET /leaderboard", func(w http.ResponseWriter, r *http.Request) {
+		limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+
+		w.Header().Set("Content-Type", "application/json")
+
+		if err := json.NewEncoder(w).Encode(poll.Top(limit)); err != nil {
+			log.Printf("write the leaderboard: %v", err)
 		}
 	})
 
