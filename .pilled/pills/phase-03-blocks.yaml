@@ -1,0 +1,29 @@
+description: Reads an open pull request twice in a block, then a closed one, and reads the open one again when a step fails.
+inputs:
+  type: object
+  additionalProperties: false
+  required: [repository, open_pull_request, closed_pull_request]
+  properties:
+    repository: {type: string, minLength: 3, maxLength: 200}
+    open_pull_request: {type: integer, minimum: 1, maximum: 2147483647}
+    closed_pull_request: {type: integer, minimum: 1, maximum: 2147483647}
+outputs: closed
+steps:
+  - name: read both
+    block:
+      - name: read the first
+        step: github.read_pull_request
+        with: {repository: $inputs.repository, pull_request: $inputs.open_pull_request}
+        register: first
+      - name: read the second
+        step: github.read_pull_request
+        with: {repository: $inputs.repository, pull_request: $inputs.open_pull_request}
+        register: second
+  - name: read the closed
+    step: github.read_pull_request
+    with: {repository: $inputs.repository, pull_request: $inputs.closed_pull_request}
+    register: closed
+rescue:
+  - name: read again
+    step: github.read_pull_request
+    with: {repository: $inputs.repository, pull_request: $inputs.open_pull_request}
