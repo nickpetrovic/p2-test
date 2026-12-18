@@ -1,0 +1,10 @@
+description: Reads pull request 1 and waits until it merges, closes, gets feedback or someone else pushes to it.
+steps:
+  - name: read the pull request
+    step: github.read_pull_request
+    with: {repository: nickpetrovic/p2-test, pull_request: 1}
+    register: pull
+
+  - name: wait for the pull request
+    wait: {on: $pull, for: [merged, closed, feedback, pushed_by_someone_else]}
+    register: event
