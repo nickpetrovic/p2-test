@@ -25,18 +25,12 @@ steps:
     with: {issue: $ticket.data.issue, body: $plan.data.reason}
     when: {$plan.result: blocked}
 
-  - name: post plan
-    step: linear.comment
-    with: {issue: $ticket.data.issue, body: $plan.data.comment}
-    when: {$plan.result: planned}
-    register: posted
-
   - name: approve spend
     ask:
-      question: The plan and its cost estimate are on the ticket. Approve the GPU spend up to the run's budget?
+      question: The plan and its cost estimate are in the run's step "plan". Approve the GPU spend up to the run's budget?
       choices: [approve, stop]
       who: admins
-    when: {$posted.result: commented}
+    when: {$plan.result: planned}
     register: spend
 
   - name: train

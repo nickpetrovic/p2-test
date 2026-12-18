@@ -33,9 +33,14 @@ steps:
     when: {$person.result: [found, not_found]}
     register: check
 
+  - name: post refusal
+    step: jira.add_comment
+    with: {issue: $inputs.ticket, body: $check.data.comment}
+    when: {$check.result: refused}
+
   - name: approve
     ask:
-      question: The policy check and the proposed grant are in the run's step "check policy". Grant this access?
+      question: The policy check and the proposed grant are in the run's step "check policy". Grant this access? When you deny it, tell the requester why on the ticket.
       choices: [grant, deny]
       who: admins
     when: {$check.result: [within_policy, needs_exception]}
@@ -82,13 +87,6 @@ steps:
         step: okta.revoke_access
         with: {grant_id: $grant.data.grant_id}
         when: {$renewal.result: remove}
-
-  - name: post refusal
-    step: jira.add_comment
-    with: {issue: $inputs.ticket, body: $check.data.comment}
-    when:
-      - {$check.result: refused}
-      - {$approval.result: deny}
 
 rescue:
   - name: report failure
