@@ -1,0 +1,12 @@
+description: Two agent steps, the first in the default environment and the second in the frontend environment.
+steps:
+  - name: greet in the default environment
+    agent: environment-greeter
+    input: {name: default}
+    register: first
+
+  - name: greet in the frontend environment
+    agent: environment-greeter
+    input: {name: frontend}
+    environment: frontend
+    register: second

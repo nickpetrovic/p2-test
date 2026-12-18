@@ -1,0 +1,6 @@
+description: One agent step in the default environment.
+steps:
+  - name: greet in the default environment
+    agent: environment-greeter
+    input: {name: default}
+    register: first
