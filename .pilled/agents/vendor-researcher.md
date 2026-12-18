@@ -12,7 +12,7 @@ results:
         summary: {type: string, maxLength: 4000}
         company: {type: string, maxLength: 2000}
         certifications: {type: array, maxItems: 20, items: {type: string, maxLength: 255}}
-        incidents: {type: array, maxItems: 20, items: {type: object, additionalProperties: false, required: [date, summary, source], properties: {date: {type: string, maxLength: 32}, summary: {type: string, maxLength: 1000}, source: {type: string, maxLength: 2048}}}}
+        incidents: {type: array, maxItems: 20, items: {type: object, additionalProperties: false, required: [date, summary, source], properties: {date: {type: string, maxLength: 64}, summary: {type: string, maxLength: 1000}, source: {type: string, maxLength: 2048}}}}
         subprocessors: {type: array, maxItems: 50, items: {type: string, maxLength: 255}}
         hosting: {type: string, maxLength: 500}
         concerns: {type: array, maxItems: 20, items: {type: string, maxLength: 1000}}

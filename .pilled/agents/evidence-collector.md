@@ -22,7 +22,7 @@ results:
       required: [control_id, summary, what_is_missing, suggested_fix]
       properties:
         control_id: {type: string, maxLength: 64}
-        summary: {type: string, maxLength: 255}
+        summary: {type: string, maxLength: 2000}
         what_is_missing: {type: string, maxLength: 4000}
         suggested_fix: {type: string, maxLength: 4000}
 ---

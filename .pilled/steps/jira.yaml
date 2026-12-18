@@ -156,3 +156,41 @@ steps:
             key: {type: string, maxLength: 64}
             url: {type: string, maxLength: 2048}
         example: {key: ISX-88, url: https://example.atlassian.net/browse/ISX-88}
+
+  read_access_request:
+    description: Reads an access request from the service desk with its summary, description, reporter and status.
+    with:
+      type: object
+      additionalProperties: false
+      required: [issue]
+      properties:
+        issue: {type: string, minLength: 1, maxLength: 64}
+    answer: found
+    results:
+      found:
+        description: The request exists and the connection can read it.
+        data:
+          type: object
+          additionalProperties: false
+          required: [key, summary, description, reporter, status, url]
+          properties:
+            key: {type: string, maxLength: 64}
+            summary: {type: string, maxLength: 255}
+            description: {type: string, maxLength: 32768}
+            reporter: {type: string, maxLength: 320}
+            status: {type: string, maxLength: 64}
+            url: {type: string, maxLength: 2048}
+        example:
+          key: IT-2291
+          summary: Access to refunds in the billing system for Sam
+          description: "System: billing. Access: create refunds (billing-refunds). For: sam@example.com. How long: 14 days. Reason: Priya from finance is on leave from 21 December to 4 January, and support has about 40 refund requests waiting that customers were promised before the end of the year."
+          reporter: sam@example.com
+          status: Waiting for approval
+          url: https://example.atlassian.net/browse/IT-2291
+      not_found:
+        description: No request has the key, or the connection cannot read it.
+        data:
+          type: object
+          additionalProperties: false
+          required: []
+          properties: {}

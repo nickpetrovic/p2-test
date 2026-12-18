@@ -11,8 +11,8 @@ results:
       properties:
         report_type: {type: string, enum: [soc2_type1, soc2_type2, iso27001, other]}
         auditor: {type: string, maxLength: 255}
-        period_start: {type: string, maxLength: 32}
-        period_end: {type: string, maxLength: 32}
+        period_start: {type: string, maxLength: 64}
+        period_end: {type: string, maxLength: 64}
         months_since_period_end: {type: integer, minimum: 0, maximum: 600}
         scope: {type: string, maxLength: 4000}
         services_in_scope_match_the_request: {type: boolean}

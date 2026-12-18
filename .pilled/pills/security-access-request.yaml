@@ -7,7 +7,7 @@ inputs:
     ticket: {type: string, description: The Jira issue of the access request., minLength: 1, maxLength: 64}
 steps:
   - name: read ticket
-    step: jira.read_issue
+    step: jira.read_access_request
     with: {issue: $inputs.ticket}
     register: request
 
