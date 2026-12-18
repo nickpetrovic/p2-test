@@ -1,0 +1,10 @@
+description: Reads pull request 1 and waits until its checks have finished and nothing is left to answer.
+steps:
+  - name: read the pull request
+    step: github.read_pull_request
+    with: {repository: nickpetrovic/p2-test, pull_request: 1}
+    register: pull
+
+  - name: wait for the pull request to go quiet
+    wait: {on: $pull, for: [quiet]}
+    register: event
