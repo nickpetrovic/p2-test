@@ -15,9 +15,14 @@ steps:
   - name: each control
     loop: $controls.data.controls
     block:
+      - name: read records
+        step: vanta.read_system_records
+        with: {control_id: $item.control_id, period: $inputs.period}
+        register: records
+
       - name: collect evidence
         agent: evidence-collector
-        input: {control: $item, period: $inputs.period}
+        input: {control: $item, period: $inputs.period, records: $records}
         register: evidence
 
       - name: sign off

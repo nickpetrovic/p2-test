@@ -41,9 +41,14 @@ steps:
         - {$settings.result: stop}
       max: 3
     block:
+      - name: read runs
+        step: wandb.list_runs
+        with: {project: $inputs.modal_app}
+        register: runs
+
       - name: tune
         agent: training-tuner
-        input: {plan: $plan, budget_usd: $inputs.budget_usd}
+        input: {plan: $plan, budget_usd: $inputs.budget_usd, runs: $runs.data.runs}
         register: settings
 
       - name: start run

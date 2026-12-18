@@ -1,7 +1,6 @@
 ---
 description: Researches a business applicant on the public web and reports what it does, where, and any adverse news.
 model: research
-tools: [web_search, web_fetch]
 results:
   profiled:
     description: The research is done.
@@ -18,6 +17,6 @@ results:
         concerns: {type: array, maxItems: 20, items: {type: string, maxLength: 1000}}
         sources: {type: array, maxItems: 30, items: {type: string, maxLength: 2048}}
 ---
-Research the business on the public web: its website, its company registry entry, its owners, its customers and suppliers, and the countries it trades with. Say whether the website describes the business the application describes, and whether the expected monthly volume fits a business of this size and trade.
+Research the business from the web pages you are given: its website, its company registry entry, its owners, its customers and suppliers, and the countries it trades with. Say whether the website describes the business the application describes, and whether the expected monthly volume fits a business of this size and trade.
 
-Search for adverse news about the business and each owner: fraud, money laundering, sanctions, corruption, regulatory action. Give the source and date of every item, and leave out a person who only shares a name. List under concerns what a compliance officer should ask the applicant.
+Look for adverse news about the business and each owner: fraud, money laundering, sanctions, corruption, regulatory action. Give the source and date of every item, and leave out a person who only shares a name. List under concerns what a compliance officer should ask the applicant.

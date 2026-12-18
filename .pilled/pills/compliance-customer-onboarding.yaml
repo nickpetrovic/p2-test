@@ -17,9 +17,14 @@ steps:
       until: {$file.result: complete}
       for: 21d
     block:
+      - name: read documents
+        step: middesk.read_documents
+        with: {application: $inputs.application}
+        register: documents
+
       - name: check documents
         agent: onboarding-file-checker
-        input: {business: $business}
+        input: {business: $business, documents: $documents.data.documents}
         register: file
 
       - name: request documents
@@ -43,9 +48,14 @@ steps:
     with: {name: $item.name, kind: person, country: $item.country}
     register: owner_screenings
 
+  - name: search web
+    step: middesk.read_web_presence
+    with: {application: $inputs.application}
+    register: web
+
   - name: research
     agent: business-researcher
-    input: {business: $business}
+    input: {business: $business, pages: $web.data.pages}
     register: research
 
   - name: score risk

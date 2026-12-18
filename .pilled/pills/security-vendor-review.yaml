@@ -21,10 +21,16 @@ steps:
     with: {issue: $inputs.ticket, body: $intake.data.question}
     when: {$intake.result: incomplete}
 
+  - name: search web
+    step: kagi.search
+    with: {query: $intake.data.vendor_name}
+    when: {$intake.result: complete}
+    register: search
+
   - name: research vendor
     agent: vendor-researcher
-    input: {vendor: $intake.data.vendor_name, website: $intake.data.website, data_shared: $intake.data.data_shared}
-    when: {$intake.result: complete}
+    input: {vendor: $intake.data.vendor_name, website: $intake.data.website, data_shared: $intake.data.data_shared, pages: $search.data.pages}
+    when: {$search.result: found}
     register: research
 
   - name: review

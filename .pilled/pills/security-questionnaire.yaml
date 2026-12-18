@@ -29,11 +29,17 @@ steps:
       - {$attachments.result: none}
       - {$questionnaire.result: unreadable}
 
+  - name: read policy
+    step: vanta.read_policy
+    with: {policy: information-security}
+    when: {$questionnaire.result: questions}
+    register: policy
+
   - name: answer
     agent: questionnaire-answerer
     loop: $questionnaire.data.questions
-    input: {customer: $questionnaire.data.customer, number: $item.number, section: $item.section, question: $item.question}
-    when: {$questionnaire.result: questions}
+    input: {customer: $questionnaire.data.customer, number: $item.number, section: $item.section, question: $item.question, policy: $policy.data}
+    when: {$policy.result: read}
     register: answers
 
   - name: draft

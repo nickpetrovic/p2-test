@@ -165,3 +165,83 @@ steps:
           properties:
             decision: {type: string, maxLength: 32}
         example: {decision: approve}
+
+  read_documents:
+    description: Reads the documents an applicant has uploaded so far, with what each one says.
+    with:
+      type: object
+      additionalProperties: false
+      required: [application]
+      properties:
+        application: {type: string, minLength: 1, maxLength: 64}
+    answer: read
+    results:
+      read:
+        description: The applicant's documents.
+        data:
+          type: object
+          additionalProperties: false
+          required: [documents]
+          properties:
+            documents:
+              type: array
+              maxItems: 50
+              items:
+                type: object
+                additionalProperties: false
+                required: [kind, name, uploaded_at, text]
+                properties:
+                  kind: {type: string, maxLength: 64}
+                  name: {type: string, maxLength: 255}
+                  uploaded_at: {type: string, maxLength: 32}
+                  text: {type: string, maxLength: 20000}
+        example:
+          documents:
+            - {kind: certificate_of_incorporation, name: contrato-social.pdf, uploaded_at: "2026-12-10", text: "Contrato social of Rio Verde Importadora Ltda, CNPJ 12.345.678/0001-90, registered in Goiania on 2014-05-06. Partners: Marina Costa, 60 percent; Tiago Almeida, 40 percent. Administrator: Marina Costa."}
+            - {kind: identity_document, name: rg-marina-costa.pdf, uploaded_at: "2026-12-10", text: "Carteira de identidade. Marina Costa. Born 1981-03-22. Valid until 2031-07-01."}
+            - {kind: identity_document, name: cnh-tiago-almeida.pdf, uploaded_at: "2026-12-16", text: "Carteira nacional de habilitacao. Tiago Almeida. Born 1979-11-05. Valid until 2028-02-14."}
+            - {kind: proof_of_address, name: conta-de-luz.pdf, uploaded_at: "2026-12-10", text: "Electricity bill of Rio Verde Importadora Ltda, Avenida Anhanguera 4100, Goiania. Issued 2026-11-28."}
+
+  read_web_presence:
+    description: Reads what the public web says about an applicant, namely its website, its registry entry and news about it and its owners.
+    with:
+      type: object
+      additionalProperties: false
+      required: [application]
+      properties:
+        application: {type: string, minLength: 1, maxLength: 64}
+    answer: read
+    results:
+      read:
+        description: The pages found about the business and its owners.
+        data:
+          type: object
+          additionalProperties: false
+          required: [pages]
+          properties:
+            pages:
+              type: array
+              maxItems: 20
+              items:
+                type: object
+                additionalProperties: false
+                required: [title, address, published_at, text]
+                properties:
+                  title: {type: string, maxLength: 255}
+                  address: {type: string, maxLength: 2048}
+                  published_at: {type: string, maxLength: 32}
+                  text: {type: string, maxLength: 20000}
+        example:
+          pages:
+            - title: Rio Verde Importadora, tractors and harvesters
+              address: https://rioverde-import.example
+              published_at: "2026-10-01"
+              text: "Rio Verde imports tractors, harvesters and parts from the United States, Germany and China and sells them to farms in Goias and Mato Grosso. 38 employees. Showroom at Avenida Anhanguera 4100, Goiania."
+            - title: Registry entry, CNPJ 12.345.678/0001-90
+              address: https://registry.example/cnpj/12345678000190
+              published_at: "2026-12-01"
+              text: "Rio Verde Importadora Ltda. Active since 2014-05-06. Main activity: wholesale of agricultural machinery. Share capital: 2,000,000 reais. Partners: Marina Costa, Tiago Almeida."
+            - title: State tax office fines machinery importers over undervalued invoices
+              address: https://news.example/goias/2024/09/importers-fined
+              published_at: "2024-09-12"
+              text: "The Goias tax office fined eleven machinery importers for declaring imports below their value in 2022. Rio Verde Importadora paid a fine of 310,000 reais and did not appeal."

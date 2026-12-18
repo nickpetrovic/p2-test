@@ -88,3 +88,81 @@ steps:
           properties:
             document_id: {type: string, maxLength: 64}
         example: {document_id: doc_91b7}
+
+  read_policy:
+    description: Reads the current text of one of the company's policies.
+    with:
+      type: object
+      additionalProperties: false
+      required: [policy]
+      properties:
+        policy: {type: string, minLength: 1, maxLength: 255}
+    answer: read
+    results:
+      read:
+        description: The policy was read.
+        data:
+          type: object
+          additionalProperties: false
+          required: [title, version, text]
+          properties:
+            title: {type: string, maxLength: 255}
+            version: {type: string, maxLength: 32}
+            text: {type: string, maxLength: 200000}
+        example:
+          title: Information security policy
+          version: "2026.2"
+          text: "1 Access control. 1.1 Access follows least privilege and is granted to a group, never to a person. 1.2 Role catalog: zendesk-agents (support staff, read and answer tickets); zendesk-admins (support managers); billing-read (finance and support, read invoices and payments); billing-refunds (finance only, create refunds); billing-approvers (finance managers, approve refunds); prod-readonly (engineering, read production logs and dashboards); prod-admin (platform engineering on call, change production). 1.3 No person holds both billing-refunds and billing-approvers. 1.4 Production and administrator access is granted for at most 30 days and reviewed at expiry. 1.5 Access outside a person's department needs the system owner's approval as an exception. 2 Encryption. 2.1 Customer data is encrypted at rest with AES-256 and in transit with TLS 1.2 or later. 2.2 Keys are held in AWS KMS and rotated every year. 3 Authentication. 3.1 Every employee signs in through single sign-on with a phishing-resistant second factor. 4 Incident response. 4.1 Security incidents are triaged within one hour, and affected customers are told within 72 hours of a confirmed breach of their data. 5 Vulnerability management. 5.1 Critical findings are fixed within 7 days and high findings within 30 days. 5.2 An independent penetration test runs every year. 6 Business continuity. 6.1 Production data is backed up every day, and a restore is tested every quarter. 7 Vendors. 7.1 Every vendor that receives customer data has a security review before it is used, and every year after. 8 Offboarding. 8.1 Access of a person who leaves is removed within one business day."
+      not_found:
+        description: No policy has the name.
+        data:
+          type: object
+          additionalProperties: false
+          required: []
+          properties: {}
+
+  read_system_records:
+    description: Reads the records Vanta's integrations collected for one control in a period, such as accounts, settings and tickets.
+    with:
+      type: object
+      additionalProperties: false
+      required: [control_id, period]
+      properties:
+        control_id: {type: string, minLength: 1, maxLength: 64}
+        period: {type: string, minLength: 1, maxLength: 32}
+    answer: read
+    results:
+      read:
+        description: The records of the control's systems for the period.
+        data:
+          type: object
+          additionalProperties: false
+          required: [collected_at, sources]
+          properties:
+            collected_at: {type: string, maxLength: 32}
+            sources:
+              type: array
+              maxItems: 20
+              items:
+                type: object
+                additionalProperties: false
+                required: [system, records]
+                properties:
+                  system: {type: string, maxLength: 64}
+                  records: {type: string, maxLength: 50000}
+        example:
+          collected_at: "2026-12-18T09:00:00Z"
+          sources:
+            - system: AWS
+              records: "Security groups of the production account. sg-0a1 web: inbound 443 from 0.0.0.0/0. sg-0b2 api: inbound 8443 from sg-0a1. sg-0c3 database: inbound 5432 from sg-0b2. sg-0d4 bastion: inbound 22 from 0.0.0.0/0, added 2026-08-03."
+            - system: Jira
+              records: "SEC-377 Annual firewall rule review, closed 2026-03-14 by nick@example.com, lists sg-0a1, sg-0b2 and sg-0c3 as reviewed and justified. No later review ticket exists."
+            - system: Okta
+              records: "People who left in the period. alex@example.com: last day 2026-10-02, account disabled 2026-10-02 17:40 UTC. jordan@example.com: last day 2026-11-13 (Friday), account disabled 2026-11-18 09:05 UTC."
+      not_found:
+        description: No control has the ID.
+        data:
+          type: object
+          additionalProperties: false
+          required: []
+          properties: {}

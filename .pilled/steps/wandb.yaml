@@ -1,0 +1,42 @@
+steps:
+  list_runs:
+    description: Lists the runs of a project in the experiment tracker with their arguments, scores and GPU hours, oldest first.
+    with:
+      type: object
+      additionalProperties: false
+      required: [project]
+      properties:
+        project: {type: string, minLength: 1, maxLength: 64}
+    answer: listed
+    results:
+      listed:
+        description: The project's runs, which may be none.
+        data:
+          type: object
+          additionalProperties: false
+          required: [runs]
+          properties:
+            runs:
+              type: array
+              maxItems: 50
+              items:
+                type: object
+                additionalProperties: false
+                required: [run, state, arguments, training_loss, evaluation_score, gpu_hours, error]
+                properties:
+                  run: {type: string, maxLength: 64}
+                  state: {type: string, enum: [finished, failed]}
+                  arguments: {type: string, maxLength: 4000}
+                  training_loss: {type: string, maxLength: 2000}
+                  evaluation_score: {type: number, minimum: 0, maximum: 1000000}
+                  gpu_hours: {type: number, minimum: 0, maximum: 100000}
+                  error: {type: string, maxLength: 2000}
+        example:
+          runs:
+            - run: run-1
+              state: finished
+              arguments: '{"learning_rate": 0.0002, "epochs": 3, "batch_size": 16, "lora_rank": 8}'
+              training_loss: "epoch 1: 1.92, epoch 2: 1.31, epoch 3: 0.74"
+              evaluation_score: 0.81
+              gpu_hours: 2.5
+              error: ""

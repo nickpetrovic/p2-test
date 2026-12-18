@@ -1,0 +1,55 @@
+steps:
+  search:
+    description: Searches the public web and answers the pages it finds with the text of each.
+    with:
+      type: object
+      additionalProperties: false
+      required: [query]
+      properties:
+        query: {type: string, minLength: 1, maxLength: 500}
+    answer: found
+    results:
+      found:
+        description: The search found pages.
+        data:
+          type: object
+          additionalProperties: false
+          required: [pages]
+          properties:
+            pages:
+              type: array
+              maxItems: 20
+              items:
+                type: object
+                additionalProperties: false
+                required: [title, address, published_at, text]
+                properties:
+                  title: {type: string, maxLength: 255}
+                  address: {type: string, maxLength: 2048}
+                  published_at: {type: string, maxLength: 32}
+                  text: {type: string, maxLength: 20000}
+        example:
+          pages:
+            - title: Trust center, Lumen Analytics
+              address: https://lumen-analytics.example/trust
+              published_at: "2026-11-02"
+              text: "Lumen Analytics is SOC 2 Type II and ISO 27001 certified. Data is hosted on AWS in us-east-1 and eu-west-1 and encrypted at rest and in transit. Single sign-on with SAML is available on the Enterprise plan."
+            - title: Subprocessors, Lumen Analytics
+              address: https://lumen-analytics.example/legal/subprocessors
+              published_at: "2026-09-18"
+              text: "Amazon Web Services (hosting, United States and Ireland). Snowflake (data warehouse, United States). Mailgun (email, United States). Brightpath Support Services (customer support, Philippines)."
+            - title: Lumen Analytics tells customers of exposed dashboard links
+              address: https://security-news.example/2025/04/lumen-analytics-shared-links
+              published_at: "2025-04-22"
+              text: "Lumen Analytics told customers that public share links of dashboards could be listed by anyone who knew a customer's workspace name, between January and April 2025. The company said it had disabled the listing and reset the links. It did not say how many customers were affected or what caused it."
+            - title: Lumen Analytics raises 40 million dollars in Series B
+              address: https://business-news.example/2026/02/lumen-analytics-series-b
+              published_at: "2026-02-10"
+              text: "Lumen Analytics, founded in 2019 in Austin, Texas, raised 40 million dollars led by Northgate Partners. The company has about 180 employees."
+      nothing:
+        description: The search found no page.
+        data:
+          type: object
+          additionalProperties: false
+          required: []
+          properties: {}

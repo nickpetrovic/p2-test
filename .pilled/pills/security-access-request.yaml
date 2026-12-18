@@ -27,10 +27,16 @@ steps:
     when: {$form.result: complete}
     register: person
 
+  - name: read policy
+    step: vanta.read_policy
+    with: {policy: information-security}
+    when: {$person.result: [found, not_found]}
+    register: policy
+
   - name: check policy
     agent: access-policy-checker
-    input: {request: $form, person: $person}
-    when: {$person.result: [found, not_found]}
+    input: {request: $form, person: $person, policy: $policy.data.text}
+    when: {$policy.result: read}
     register: check
 
   - name: post refusal
