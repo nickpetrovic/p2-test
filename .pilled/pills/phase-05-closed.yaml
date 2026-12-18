@@ -1,8 +1,8 @@
-description: Reads pull request 2 and waits until it merges or closes.
+description: Reads pull request 3 and waits until it merges or closes.
 steps:
   - name: read the pull request
     step: github.read_pull_request
-    with: {repository: nickpetrovic/p2-test, pull_request: 2}
+    with: {repository: nickpetrovic/p2-test, pull_request: 3}
     register: pull
 
   - name: wait for the pull request to end
