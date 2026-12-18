@@ -11,7 +11,7 @@ results:
       properties:
         reason_code: {type: string, enum: [all_false_matches, all_out_of_scope, false_matches_and_out_of_scope]}
         summary: {type: string, maxLength: 500}
-        comment: {type: string, maxLength: 4096}
+        comment: {type: string, maxLength: 4000}
         reasoning: {type: string, maxLength: 12000}
         hits_to_clear: {type: array, maxItems: 100, items: {type: object, additionalProperties: false, required: [hit_id, comment], properties: {hit_id: {type: string, maxLength: 64}, comment: {type: string, maxLength: 4096}}}}
   possible_true_match:
@@ -22,7 +22,7 @@ results:
       required: [summary, comment, reasoning, matched_hits]
       properties:
         summary: {type: string, maxLength: 500}
-        comment: {type: string, maxLength: 4096}
+        comment: {type: string, maxLength: 4000}
         reasoning: {type: string, maxLength: 12000}
         matched_hits: {type: array, maxItems: 100, items: {type: string, maxLength: 64}}
   needs_information:
@@ -33,7 +33,7 @@ results:
       required: [summary, comment, reasoning, what_to_ask]
       properties:
         summary: {type: string, maxLength: 500}
-        comment: {type: string, maxLength: 4096}
+        comment: {type: string, maxLength: 4000}
         reasoning: {type: string, maxLength: 12000}
         what_to_ask: {type: string, maxLength: 2000}
   needs_human_review:
@@ -45,7 +45,7 @@ results:
       properties:
         stop_check: {type: string, enum: [open_hold, failed_review, earlier_rejection, repeated_payee, hit_not_judged]}
         summary: {type: string, maxLength: 500}
-        comment: {type: string, maxLength: 4096}
+        comment: {type: string, maxLength: 4000}
         reasoning: {type: string, maxLength: 12000}
 ---
 Decide the outcome of the alert from the verdict on each hit. Report possible_true_match when one verdict is possible_true_match. Report needs_human_review when a verdict is cannot_tell, and when a stop check applies: the payment has an open hold or a failed review, the payee was rejected before, or the same payee received several payouts in the last 24 hours. Report needs_information when the only open verdicts are needs_information, and say what to ask the customer for. Report clear only when every verdict is false_match or out_of_scope and no stop check applies, and list each false match with its comment in hits_to_clear.

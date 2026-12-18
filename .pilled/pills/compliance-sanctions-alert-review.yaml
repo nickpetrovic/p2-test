@@ -1,19 +1,19 @@
-description: Review a sanctions screening alert, judge each watchlist hit against the official list entry, then clear the alert or hand it to a compliance officer.
+description: Review a sanctions screening alert, judge each watchlist hit against the official list entry, then comment the conclusion on the alert and hand it to a compliance officer.
 inputs:
   type: object
   additionalProperties: false
-  required: [alert_id]
+  required: [alert]
   properties:
-    alert_id: {type: integer, description: The ID of the sanctions screening alert., minimum: 1, maximum: 9007199254740991}
+    alert: {type: string, description: The ID of the sanctions screening alert., pattern: "^[1-9][0-9]{0,18}$"}
 outputs: outcome
 steps:
   - name: read the alert
-    step: sardine.read_alert_state
-    with: {alert_id: $inputs.alert_id}
+    step: sardine.read_alert
+    with: {connection: sardine-sandbox, alert: $inputs.alert}
     register: alert
 
   - name: review the hits
-    when: {$alert.result: open}
+    when: {$alert.result: found}
     block:
       - name: wait for the payment's reviews
         repeat:
@@ -22,7 +22,7 @@ steps:
         block:
           - name: read the evidence
             step: backoffice.read_alert_evidence
-            with: {alert_id: $inputs.alert_id}
+            with: {alert_id: $inputs.alert}
             register: evidence
 
           - name: wait for the open reviews
@@ -41,17 +41,12 @@ steps:
     when: {$verdicts.result: completed}
     register: outcome
 
-  - name: clear the alert if nothing changed
-    step: sardine.clear_alert
-    with: {alert_id: $inputs.alert_id, since_version: $alert.data.version, hits: $outcome.data.hits_to_clear, comment: $outcome.data.comment}
-    when: {$outcome.result: clear}
-
   - name: hand the alert to a compliance officer
-    when: {$outcome.result: [possible_true_match, needs_human_review]}
+    when: {$outcome.result: [clear, possible_true_match, needs_human_review]}
     block:
       - name: comment on the alert
-        step: sardine.add_comment
-        with: {alert_id: $inputs.alert_id, comment: $outcome.data.comment}
+        step: sardine.comment_on_alert
+        with: {alert: $alert.data.alert, body: $outcome.data.comment}
 
       - name: send the reasoning to the restricted channel
         step: slack.post_message
@@ -71,4 +66,4 @@ steps:
 rescue:
   - name: tell compliance a person must take the alert
     step: slack.post_message
-    with: {channel: compliance-alerts, text: pilled could not finish the review of a sanctions alert. Nothing was cleared. Look at the run and take the alert over.}
+    with: {channel: compliance-alerts, text: pilled could not finish the review of a sanctions alert. Look at the run and take the alert over.}
