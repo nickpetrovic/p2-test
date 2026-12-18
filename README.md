@@ -18,3 +18,5 @@ Run it with `go run .` and test it with `go test -race ./...`. It listens on `12
 - `.pilled/steps/` holds the mock steps, one file per outside service that pilled has no integration for, such as `jira.yaml` and `modal.yaml`. Each step gives its results an example and names the result it answers by default.
 
 The `sdlc-code-review` pill and its reviewer are the ones pilled ships.
+
+Checked by task 11.1.
