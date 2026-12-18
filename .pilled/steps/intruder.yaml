@@ -1,3 +1,4 @@
+logo: https://cdn.prod.website-files.com/61dd9339d05701b1440b323d/61dd9339d0570119050b32d6_256.png
 steps:
   read_finding:
     description: Reads one vulnerability finding with its package, versions and remediation.

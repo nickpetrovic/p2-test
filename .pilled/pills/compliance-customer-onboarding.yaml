@@ -7,47 +7,47 @@ inputs:
     application: {type: string, description: The ID of the business application., minLength: 1, maxLength: 64}
 outputs: decision
 steps:
-  - name: read the application
+  - name: read application
     step: sardine.read_business
     with: {application: $inputs.application}
     register: business
 
-  - name: complete the file
+  - name: complete file
     repeat:
       until: {$file.result: complete}
       for: 21d
     block:
-      - name: check the documents
+      - name: check documents
         agent: onboarding-file-checker
         input: {business: $business}
         register: file
 
-      - name: ask the applicant for documents
+      - name: request documents
         step: sardine.request_documents
         with: {application: $inputs.application, message: $file.data.message}
         when: {$file.result: missing}
 
-      - name: wait for the documents
+      - name: wait for documents
         wait: {on: $business, for: [documents_uploaded]}
         when: {$file.result: missing}
 
-  - name: screen the business
+  - name: screen business
     step: sardine.screen_entity
     with: {name: $business.data.legal_name, kind: business, country: $business.data.country}
     register: business_screening
 
-  - name: screen each owner
+  - name: screen owners
     step: sardine.screen_entity
     loop: $business.data.owners
     with: {name: $item.name, kind: person, country: $item.country}
     register: owner_screenings
 
-  - name: research the business
+  - name: research
     agent: business-researcher
     input: {business: $business}
     register: research
 
-  - name: score the risk
+  - name: score risk
     agent: onboarding-risk-scorer
     input:
       business: $business
@@ -56,23 +56,23 @@ steps:
       research: $research
     register: risk
 
-  - name: ask the compliance officer
+  - name: decide
     ask:
-      question: The risk memo is in the run's step "score the risk". Approve this customer, decline it, or escalate it to the compliance committee?
+      question: The risk memo is in the run's step "score risk". Approve this customer, decline it, or escalate it to the compliance committee?
       choices: [approve, decline, escalate]
       who: owners
     register: decision
 
-  - name: record the decision
+  - name: record decision
     step: sardine.record_decision
     with: {application: $inputs.application, decision: $decision.result, memo: $risk.data.memo}
 
-  - name: tell the compliance committee
+  - name: escalate
     step: slack.post_message
     with: {channel: compliance-committee, text: $risk.data.memo}
     when: {$decision.result: escalate}
 
 rescue:
-  - name: tell compliance it failed
+  - name: report failure
     step: slack.post_message
     with: {channel: compliance, text: pilled could not finish a business customer's onboarding review. Look at the run and take the application over.}

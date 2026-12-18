@@ -6,93 +6,85 @@ inputs:
   properties:
     ticket: {type: string, description: The Jira issue with the questionnaire attached., minLength: 1, maxLength: 64}
 steps:
-  - name: read the request
+  - name: read ticket
     step: jira.read_issue
     with: {issue: $inputs.ticket}
     register: request
 
-  - name: read the questionnaire
+  - name: read file
     step: jira.read_attachments
     with: {issue: $inputs.ticket}
     register: attachments
 
-  - name: split it into questions
+  - name: split questions
     agent: questionnaire-reader
     input: {summary: $request.data.summary, attachments: $attachments.data.attachments}
     when: {$attachments.result: read}
     register: questionnaire
 
-  - name: say the questionnaire cannot be read
+  - name: report unreadable
     step: jira.add_comment
     with: {issue: $inputs.ticket, body: pilled found no questionnaire it can read on this ticket. Attach it as a document or a spreadsheet and start the run again.}
     when:
       - {$attachments.result: none}
       - {$questionnaire.result: unreadable}
 
-  - name: answer the questionnaire
+  - name: answer
+    agent: questionnaire-answerer
+    loop: $questionnaire.data.questions
+    input: {customer: $questionnaire.data.customer, number: $item.number, section: $item.section, question: $item.question}
     when: {$questionnaire.result: questions}
+    register: answers
+
+  - name: draft
+    agent: questionnaire-editor
+    input: {customer: $questionnaire.data.customer, answers: $answers.data.items}
+    when: {$answers.result: completed}
+    register: draft
+
+  - name: save draft
+    step: google-drive.create_document
+    with: {folder: Security questionnaires, title: $draft.data.title, text: $draft.data.document}
+    when: {$draft.result: drafted}
+    register: document
+
+  - name: review
+    when: {$document.result: created}
+    repeat:
+      until: {$approval.result: [approve, stop]}
+      max: 3
     block:
-      - name: answer each question
-        agent: questionnaire-answerer
-        loop: $questionnaire.data.questions
-        input: {customer: $questionnaire.data.customer, number: $item.number, section: $item.section, question: $item.question}
-        register: answers
+      - name: approve
+        ask:
+          question: The draft answers are saved in Drive. Approve them, or ask for changes and then write the changes as a comment on the ticket?
+          choices: [approve, change, stop]
+          who: admins
+        register: approval
 
-      - name: assemble the draft
+      - name: wait for changes
+        wait: {on: $request, for: [replied]}
+        when: {$approval.result: change}
+        register: changes
+
+      - name: revise
         agent: questionnaire-editor
-        input: {customer: $questionnaire.data.customer, answers: $answers.data.items}
-        register: draft
+        continue: draft
+        instructions: Apply the reviewer's changes.
+        input: {changes: $changes.data.body}
+        when: {$changes.result: replied}
+        register: revision
 
-      - name: save the draft
+      - name: save revision
         step: google-drive.create_document
-        with: {folder: Security questionnaires, title: $draft.data.title, text: $draft.data.document}
-        register: document
+        with: {folder: Security questionnaires, title: $revision.data.title, text: $revision.data.document}
+        when: {$revision.result: drafted}
 
-      - name: post the draft
-        step: jira.add_comment
-        with: {issue: $inputs.ticket, body: $draft.data.comment}
-
-      - name: review
-        repeat:
-          until: {$approval.result: [approve, stop]}
-          max: 3
-        block:
-          - name: ask security to approve the answers
-            ask:
-              question: The draft answers are saved and linked from the run. Approve them, or ask for changes and then write the changes as a comment on the ticket?
-              choices: [approve, change, stop]
-              who: admins
-            register: approval
-
-          - name: wait for the changes
-            wait: {on: $request, for: [replied]}
-            when: {$approval.result: change}
-            register: changes
-
-          - name: revise the draft
-            agent: questionnaire-editor
-            continue: assemble the draft
-            instructions: Apply the reviewer's changes.
-            input: {changes: $changes.data.body}
-            when: {$changes.result: replied}
-            register: revision
-
-          - name: save the revision
-            step: google-drive.create_document
-            with: {folder: Security questionnaires, title: $revision.data.title, text: $revision.data.document}
-            when: {$revision.result: drafted}
-
-          - name: post the revision
-            step: jira.add_comment
-            with: {issue: $inputs.ticket, body: $revision.data.comment}
-            when: {$revision.result: drafted}
-
-      - name: mark the answers ready to send
-        step: jira.transition_issue
-        with: {issue: $inputs.ticket, status: Ready to send}
-        when: {$approval.result: approve}
+  - name: mark ready
+    step: jira.transition_issue
+    with: {issue: $inputs.ticket, status: Ready to send}
+    when: {$approval.result: approve}
 
 rescue:
-  - name: say it failed on the ticket
+  - name: report failure
     step: jira.add_comment
     with: {issue: $inputs.ticket, body: pilled could not finish this questionnaire. A person has to take it over.}

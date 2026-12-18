@@ -9,115 +9,109 @@ inputs:
     modal_app: {type: string, description: The deployed Modal app that holds the training and evaluation functions., minLength: 1, maxLength: 64}
     budget_usd: {type: integer, description: "The most this run may spend on GPUs, in US dollars.", minimum: 1, maximum: 100000}
 steps:
-  - name: read the ticket
+  - name: read ticket
     step: linear.read_issue
     with: {connection: linear, issue: $inputs.issue}
     register: ticket
 
-  - name: plan the run
+  - name: plan
     agent: training-planner
     checkout: {repository: $inputs.repository}
     input: {title: $ticket.data.title, description: $ticket.data.description, modal_app: $inputs.modal_app, budget_usd: $inputs.budget_usd}
     register: plan
 
-  - name: say why the run is blocked
+  - name: report blocked
     step: linear.comment
     with: {issue: $ticket.data.issue, body: $plan.data.reason}
     when: {$plan.result: blocked}
 
-  - name: train the model
+  - name: post plan
+    step: linear.comment
+    with: {issue: $ticket.data.issue, body: $plan.data.comment}
     when: {$plan.result: planned}
+
+  - name: approve spend
+    ask:
+      question: The plan and its cost estimate are on the ticket. Approve the GPU spend up to the run's budget?
+      choices: [approve, stop]
+      who: admins
+    when: {$plan.result: planned}
+    register: spend
+
+  - name: train
+    when: {$spend.result: approve}
+    repeat:
+      until:
+        - {$verdict.result: meets_target}
+        - {$settings.result: stop}
+      max: 3
     block:
-      - name: post the plan
-        step: linear.comment
-        with: {issue: $ticket.data.issue, body: $plan.data.comment}
+      - name: tune
+        agent: training-tuner
+        input: {plan: $plan, budget_usd: $inputs.budget_usd}
+        register: settings
 
-      - name: ask to approve the spend
-        ask:
-          question: The plan and its cost estimate are on the ticket. Approve the GPU spend up to the run's budget?
-          choices: [approve, stop]
-          who: admins
-        register: spend
+      - name: start training
+        step: modal.start_call
+        with: {app: $inputs.modal_app, function: $plan.data.training_function, arguments: $settings.data.arguments}
+        when: {$settings.result: try}
+        register: training
 
-      - name: train and evaluate
-        when: {$spend.result: approve}
-        repeat:
-          until:
-            - {$verdict.result: meets_target}
-            - {$settings.result: stop}
-          max: 3
-        block:
-          - name: choose the settings
-            agent: training-tuner
-            input: {plan: $plan, budget_usd: $inputs.budget_usd}
-            register: settings
+      - name: wait for training
+        wait: {on: $training, for: [succeeded, errored, expired]}
+        when: {$training.result: started}
+        register: trained
 
-          - name: start the training
-            step: modal.start_call
-            with: {app: $inputs.modal_app, function: $plan.data.training_function, arguments: $settings.data.arguments}
-            when: {$settings.result: try}
-            register: training
+      - name: start evaluation
+        step: modal.start_call
+        with: {app: $inputs.modal_app, function: $plan.data.evaluation_function, arguments: $trained.data.output}
+        when: {$trained.result: succeeded}
+        register: evaluation
 
-          - name: wait for the training
-            wait: {on: $training, for: [succeeded, errored, expired]}
-            when: {$training.result: started}
-            register: trained
+      - name: wait for evaluation
+        wait: {on: $evaluation, for: [succeeded, errored, expired]}
+        when: {$evaluation.result: started}
+        register: evaluated
 
-          - name: start the evaluation
-            step: modal.start_call
-            with: {app: $inputs.modal_app, function: $plan.data.evaluation_function, arguments: $trained.data.output}
-            when: {$trained.result: succeeded}
-            register: evaluation
+      - name: judge
+        agent: training-judge
+        input: {metric: $plan.data.metric, target: $plan.data.target, baseline: $plan.data.baseline, evaluation: $evaluated.data.output}
+        when: {$evaluated.result: succeeded}
+        register: verdict
 
-          - name: wait for the evaluation
-            wait: {on: $evaluation, for: [succeeded, errored, expired]}
-            when: {$evaluation.result: started}
-            register: evaluated
+  - name: post scores
+    step: linear.comment
+    with: {issue: $ticket.data.issue, body: $verdict.data.comment}
+    when: {$verdict.result: [meets_target, below_target]}
 
-          - name: judge the model
-            agent: training-judge
-            input: {metric: $plan.data.metric, target: $plan.data.target, baseline: $plan.data.baseline, evaluation: $evaluated.data.output}
-            when: {$evaluated.result: succeeded}
-            register: verdict
+  - name: promote
+    ask:
+      question: The model meets its target, and its scores beside the current model's are on the ticket. Promote it?
+      choices: [promote, discard]
+      who: admins
+    when: {$verdict.result: meets_target}
+    register: promotion
 
-          - name: post the scores
-            step: linear.comment
-            with: {issue: $ticket.data.issue, body: $verdict.data.comment}
-            when: {$verdict.result: [meets_target, below_target]}
+  - name: pin model
+    agent: implementer
+    checkout: {repository: $inputs.repository}
+    instructions: Change the repository so it serves the checkpoint you are given in place of the current model, and record the run's arguments and score beside it. Change nothing else.
+    input: {issue: $ticket.data.identifier, checkpoint: $verdict.data.checkpoint, score: $verdict.data.score, arguments: $settings.data.arguments}
+    verify: true
+    when: {$promotion.result: promote}
+    register: pin
 
-      - name: ask to promote the model
-        ask:
-          question: The model meets its target, and its scores beside the current model's are on the ticket. Promote it?
-          choices: [promote, discard]
-          who: admins
-        when: {$verdict.result: meets_target}
-        register: promotion
-
-      - name: pin the new model
-        agent: implementer
-        checkout: {repository: $inputs.repository}
-        instructions: Change the repository so it serves the checkpoint you are given in place of the current model, and record the run's arguments and score beside it. Change nothing else.
-        input: {issue: $ticket.data.identifier, checkpoint: $verdict.data.checkpoint, score: $verdict.data.score, arguments: $settings.data.arguments}
-        verify: true
-        when: {$promotion.result: promote}
-        register: pin
-
-      - name: open pull request
-        step: github.open_pull_request
-        with: {repository: $inputs.repository, patch: $pin.data.patch, title: $ticket.data.title, body: $pin.data.summary}
-        when: {$pin.result: changed}
-
-      - name: say no model met the target
-        step: linear.comment
-        with: {issue: $ticket.data.issue, body: pilled stopped training without a model that meets the target. The scores of each run are in the comments above.}
-        when: {$settings.result: stop}
+  - name: open pull request
+    step: github.open_pull_request
+    with: {repository: $inputs.repository, patch: $pin.data.patch, title: $ticket.data.title, body: $pin.data.summary}
+    when: {$pin.result: changed}
 
 rescue:
-  - name: stop the training
+  - name: stop training
     step: modal.cancel_call
     with: {call_id: $training.data.call_id}
     when: {$training.result: started}
 
-  - name: say it failed on the ticket
+  - name: report failure
     step: linear.comment
     with: {issue: $ticket.data.issue, body: pilled could not finish this training run. Any call still running on Modal was canceled.}

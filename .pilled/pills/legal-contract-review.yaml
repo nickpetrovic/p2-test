@@ -7,96 +7,70 @@ inputs:
     ticket: {type: string, description: The Jira issue with the contract attached., minLength: 1, maxLength: 64}
     positions: {type: string, description: The document that holds the company's contract positions., minLength: 1, maxLength: 255}
 steps:
-  - name: read the request
+  - name: read ticket
     step: jira.read_issue
     with: {issue: $inputs.ticket}
     register: request
 
-  - name: read the contract
-    step: jira.read_attachments
-    with: {issue: $inputs.ticket}
-    register: contract
-
-  - name: read our positions
+  - name: read positions
     step: google-drive.read_document
     with: {document: $inputs.positions}
     register: positions
 
-  - name: say what is missing
+  - name: negotiate
+    when: {$positions.result: read}
+    repeat:
+      until:
+        - {$counsel.result: [accept, walk_away]}
+        - {$contract.result: none}
+      for: 30d
+    block:
+      - name: read contract
+        step: jira.read_attachments
+        with: {issue: $inputs.ticket}
+        register: contract
+
+      - name: compare
+        agent: contract-reviewer
+        input: {request: $request.data.description, contract: $contract.data.attachments, positions: $positions.data.text}
+        when: {$contract.result: read}
+        register: review
+
+      - name: post review
+        step: jira.add_comment
+        with: {issue: $inputs.ticket, body: $review.data.comment}
+        when: {$review.result: [redlined, acceptable]}
+
+      - name: ask counsel
+        ask:
+          question: The latest review is on the ticket. Accept the contract as it stands, send our redlines to the counterparty, or walk away?
+          choices: [accept, send_redlines, walk_away]
+          who: admins
+        when: {$review.result: [redlined, acceptable]}
+        register: counsel
+
+      - name: wait for next version
+        wait: {on: $request, for: [attachment_added]}
+        when: {$counsel.result: send_redlines}
+
+  - name: report missing
     step: jira.add_comment
     with: {issue: $inputs.ticket, body: pilled needs the contract attached to this ticket and a readable positions document. Fix what is missing and start the run again.}
     when:
       - {$contract.result: none}
       - {$positions.result: not_found}
 
-  - name: review the contract
-    when: {$contract.result: read, $positions.result: read}
-    block:
-      - name: compare with our positions
-        agent: contract-reviewer
-        input: {request: $request.data.description, contract: $contract.data.attachments, positions: $positions.data.text}
-        register: review
+  - name: mark for signature
+    step: jira.transition_issue
+    with: {issue: $inputs.ticket, status: Ready for signature}
+    when: {$counsel.result: accept}
 
-      - name: save the memo
-        step: google-drive.create_document
-        with: {folder: Contract reviews, title: $review.data.title, text: $review.data.memo}
-
-      - name: post the review
-        step: jira.add_comment
-        with: {issue: $inputs.ticket, body: $review.data.comment}
-
-      - name: negotiate
-        repeat:
-          until: {$counsel.result: [accept, walk_away]}
-          for: 30d
-        block:
-          - name: ask counsel
-            ask:
-              question: The latest review is on the ticket. Accept the contract as it stands, send our redlines to the counterparty, or walk away?
-              choices: [accept, send_redlines, walk_away]
-              who: admins
-            register: counsel
-
-          - name: wait for the counterparty's next version
-            wait: {on: $request, for: [attachment_added]}
-            when: {$counsel.result: send_redlines}
-            register: next_version
-
-          - name: read the next version
-            step: jira.read_attachments
-            with: {issue: $inputs.ticket}
-            when: {$next_version.result: attachment_added}
-            register: next_contract
-
-          - name: compare the next version
-            agent: contract-reviewer
-            continue: compare with our positions
-            instructions: This is the counterparty's next version. Compare it with your last redlines.
-            input: {contract: $next_contract.data.attachments}
-            when: {$next_contract.result: read}
-            register: next_review
-
-          - name: save the next memo
-            step: google-drive.create_document
-            with: {folder: Contract reviews, title: $next_review.data.title, text: $next_review.data.memo}
-            when: {$next_review.result: [redlined, acceptable]}
-
-          - name: post the next review
-            step: jira.add_comment
-            with: {issue: $inputs.ticket, body: $next_review.data.comment}
-            when: {$next_review.result: [redlined, acceptable]}
-
-      - name: mark the contract ready for signature
-        step: jira.transition_issue
-        with: {issue: $inputs.ticket, status: Ready for signature}
-        when: {$counsel.result: accept}
-
-      - name: close the request
-        step: jira.transition_issue
-        with: {issue: $inputs.ticket, status: Closed}
-        when: {$counsel.result: walk_away}
+  - name: close ticket
+    step: jira.transition_issue
+    with: {issue: $inputs.ticket, status: Closed}
+    when: {$counsel.result: walk_away}
 
 rescue:
-  - name: say it failed on the ticket
+  - name: report failure
     step: jira.add_comment
     with: {issue: $inputs.ticket, body: pilled could not finish this contract review. A person has to take it over.}

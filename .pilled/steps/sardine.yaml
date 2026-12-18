@@ -1,3 +1,4 @@
+logo: https://www.sardine.ai/favicon-48x48.svg
 steps:
   read_business:
     description: Reads a business customer's application with its owners and documents, and then reports new documents to a wait on its registration.

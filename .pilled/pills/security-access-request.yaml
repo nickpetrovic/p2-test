@@ -6,99 +6,88 @@ inputs:
   properties:
     ticket: {type: string, description: The Jira issue of the access request., minLength: 1, maxLength: 64}
 steps:
-  - name: read the request
+  - name: read ticket
     step: jira.read_issue
     with: {issue: $inputs.ticket}
     register: request
 
-  - name: read the request form
+  - name: read form
     agent: access-request-reader
     input: {summary: $request.data.summary, description: $request.data.description, reporter: $request.data.reporter}
     register: form
 
-  - name: ask the requester for what is missing
+  - name: ask for details
     step: jira.add_comment
     with: {issue: $inputs.ticket, body: $form.data.question}
     when: {$form.result: incomplete}
 
-  - name: handle the request
+  - name: look up user
+    step: okta.read_user
+    with: {email: $form.data.requester}
     when: {$form.result: complete}
+    register: person
+
+  - name: check policy
+    agent: access-policy-checker
+    input: {request: $form, person: $person}
+    when: {$form.result: complete}
+    register: check
+
+  - name: post check
+    step: jira.add_comment
+    with: {issue: $inputs.ticket, body: $check.data.comment}
+    when: {$check.result: [within_policy, needs_exception, refused]}
+
+  - name: approve
+    ask:
+      question: The policy check and the proposed grant are on the ticket. Grant this access?
+      choices: [grant, deny]
+      who: admins
+    when: {$check.result: [within_policy, needs_exception]}
+    register: approval
+
+  - name: grant access
+    step: okta.grant_access
+    with: {email: $form.data.requester, group: $check.data.group, days: $check.data.days}
+    when: {$approval.result: grant}
+    register: grant
+
+  - name: review at expiry
+    when: {$grant.result: granted}
+    repeat:
+      until:
+        - {$expiry.result: removed}
+        - {$renewal.result: remove}
+      for: 30d
     block:
-      - name: look the requester up
-        step: okta.read_user
-        with: {email: $form.data.requester}
-        register: person
+      - name: wait for expiry
+        wait: {on: $grant, for: [expiring, removed]}
+        register: expiry
 
-      - name: check the policy
-        agent: access-policy-checker
-        input: {request: $form, person: $person}
-        register: check
-
-      - name: post the check
-        step: jira.add_comment
-        with: {issue: $inputs.ticket, body: $check.data.comment}
-
-      - name: ask the system's owner
+      - name: ask to renew
         ask:
-          question: The policy check and the proposed grant are on the ticket. Grant this access?
-          choices: [grant, deny]
+          question: This access is about to expire. Renew it for the same number of days, or remove it?
+          choices: [renew, remove]
           who: admins
-        when: {$check.result: [within_policy, needs_exception]}
-        register: approval
+        when: {$expiry.result: expiring}
+        register: renewal
 
-      - name: grant the access
-        step: okta.grant_access
-        with: {email: $form.data.requester, group: $check.data.group, days: $check.data.days}
-        when: {$approval.result: grant}
-        register: grant
+      - name: renew
+        step: okta.extend_access
+        with: {grant_id: $grant.data.grant_id, days: $check.data.days}
+        when: {$renewal.result: renew}
 
-      - name: say the access is granted
-        step: jira.add_comment
-        with: {issue: $inputs.ticket, body: The access is granted. pilled asks the owner again before it expires.}
-        when: {$grant.result: granted}
+      - name: remove
+        step: okta.revoke_access
+        with: {grant_id: $grant.data.grant_id}
+        when: {$renewal.result: remove}
 
-      - name: say the access is not granted
-        step: jira.add_comment
-        with: {issue: $inputs.ticket, body: The access is not granted. The reason is in the policy check above.}
-        when:
-          - {$check.result: refused}
-          - {$approval.result: deny}
-
-      - name: review the access when it is about to expire
-        when: {$grant.result: granted}
-        repeat:
-          until:
-            - {$expiry.result: removed}
-            - {$renewal.result: remove}
-          for: 30d
-        block:
-          - name: wait for the expiry
-            wait: {on: $grant, for: [expiring, removed]}
-            register: expiry
-
-          - name: ask the owner whether to renew
-            ask:
-              question: This access is about to expire. Renew it for the same number of days, or remove it?
-              choices: [renew, remove]
-              who: admins
-            when: {$expiry.result: expiring}
-            register: renewal
-
-          - name: renew the access
-            step: okta.extend_access
-            with: {grant_id: $grant.data.grant_id, days: $check.data.days}
-            when: {$renewal.result: renew}
-
-          - name: remove the access
-            step: okta.revoke_access
-            with: {grant_id: $grant.data.grant_id}
-            when: {$renewal.result: remove}
-
-      - name: close the request
-        step: jira.transition_issue
-        with: {issue: $inputs.ticket, status: Done}
+  - name: close ticket
+    step: jira.transition_issue
+    with: {issue: $inputs.ticket, status: Done}
+    when: {$check.result: [within_policy, needs_exception, refused]}
 
 rescue:
-  - name: say it failed on the ticket
+  - name: report failure
     step: jira.add_comment
     with: {issue: $inputs.ticket, body: pilled could not finish this access request. A person has to take it over.}

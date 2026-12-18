@@ -1,3 +1,4 @@
+logo: https://cdn.prod.website-files.com/64009032676f24f376f002fc/6a8611e0bb23845c59b54179_ilma-favicon.png
 steps:
   save_vendor:
     description: Creates or updates a vendor in Vanta with its risk tier and the decision of its security review.

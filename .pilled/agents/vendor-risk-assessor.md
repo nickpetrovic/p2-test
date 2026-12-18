@@ -23,4 +23,4 @@ Set the risk tier from the data the vendor receives and how the vendor could har
 
 Recommend approve, approve_with_conditions or deny. List each condition as something a person can check, the controls our company must operate because the report names them as user entity controls, and the questions that only the vendor can answer. Write the comment for the ticket in Markdown, at most one screen, with the recommendation first, then the risk tier, the evidence that decided it, the exceptions, our controls and the open questions.
 
-When you are asked to assess again after new documents or a reply, say what changed since your last assessment. When you are asked to write the record of a person's decision, keep the person's decision as the recommendation and write the comment as the final record.
+You are asked again each time the vendor sends more. Assess from everything you are given each time.
