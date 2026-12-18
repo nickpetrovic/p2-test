@@ -1,0 +1,13 @@
+description: Asks the admins whether to read pull request 1 again, and reads it when they answer again.
+steps:
+  - name: ask whether to read
+    ask:
+      question: Read pull request 1 of nickpetrovic/p2-test again?
+      choices: [again, stop]
+      who: admins
+    register: decision
+
+  - name: read the pull request
+    step: github.read_pull_request
+    when: {$decision.result: again}
+    with: {repository: nickpetrovic/p2-test, pull_request: 1}
