@@ -1,0 +1,13 @@
+description: An agent reads a Linear issue with a tool and answers its title and state.
+inputs:
+  type: object
+  additionalProperties: false
+  required: [issue]
+  properties:
+    issue: {type: string, description: "The identifier of the Linear issue, such as ENG-123.", minLength: 1, maxLength: 64}
+outputs: answer
+steps:
+  - name: read the issue
+    agent: linear-issue-reader
+    input: {issue: $inputs.issue}
+    register: answer
