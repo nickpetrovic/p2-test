@@ -1,3 +1,4 @@
+logo: okta
 steps:
   read_user:
     description: Reads a person's title, department, manager and groups.

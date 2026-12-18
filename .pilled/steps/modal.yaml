@@ -1,3 +1,4 @@
+logo: modal
 steps:
   start_call:
     description: Starts a call of a function of a deployed Modal app with JSON arguments, answers started with the call, and then reports how the call ended to a wait on its registration.

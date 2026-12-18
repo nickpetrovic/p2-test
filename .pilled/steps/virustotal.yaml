@@ -1,3 +1,4 @@
+logo: virustotal
 steps:
   lookup_indicators:
     description: Looks up the links and the attachments of an email, and answers where each link ends, how old its domain is and how many scanners flag it. It opens no link itself.

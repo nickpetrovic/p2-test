@@ -1,3 +1,4 @@
+logo: google-drive
 steps:
   read_document:
     description: Reads the text of a document.

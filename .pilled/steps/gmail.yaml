@@ -1,3 +1,4 @@
+logo: gmail
 steps:
   read_reported_message:
     description: Reads an email that an employee reported as suspicious, with its headers, links, attachments and every mailbox that received it.

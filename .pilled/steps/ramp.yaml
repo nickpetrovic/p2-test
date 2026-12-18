@@ -1,3 +1,4 @@
+logo: ramp
 steps:
   read_bill:
     description: Reads a bill with its vendor, amount, line items, purchase order and budget owner.

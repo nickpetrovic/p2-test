@@ -1,3 +1,4 @@
+logo: kagi
 steps:
   search:
     description: Searches the public web and answers the pages it finds with the text of each.

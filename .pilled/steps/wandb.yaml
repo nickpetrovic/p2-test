@@ -1,3 +1,4 @@
+logo: weights-and-biases
 steps:
   list_runs:
     description: Lists the runs of a project in the experiment tracker with their arguments, scores and GPU hours, oldest first.
