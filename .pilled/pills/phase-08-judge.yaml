@@ -1,0 +1,29 @@
+description: Reads a pull request until a judge finds its title, then reads it again when a judge finds the title mentions a leaderboard, and once more when a judge finds it mentions a database migration.
+inputs:
+  type: object
+  additionalProperties: false
+  required: [repository, pull_request]
+  properties:
+    repository: {type: string, minLength: 3, maxLength: 200}
+    pull_request: {type: integer, minimum: 1, maximum: 2147483647}
+outputs: first
+steps:
+  - name: read until the title is known
+    step: github.read_pull_request
+    with: {repository: $inputs.repository, pull_request: $inputs.pull_request}
+    repeat:
+      until: the pull request's title is not empty
+      max: 2
+    register: first
+
+  - name: read for the leaderboard
+    step: github.read_pull_request
+    with: {repository: $inputs.repository, pull_request: $inputs.pull_request}
+    when: the pull request's title mentions a leaderboard
+    register: leaderboard
+
+  - name: read for a migration
+    step: github.read_pull_request
+    with: {repository: $inputs.repository, pull_request: $inputs.pull_request}
+    when: the pull request's title mentions a database migration
+    register: migration
