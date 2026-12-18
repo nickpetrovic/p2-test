@@ -38,7 +38,7 @@ steps:
   - name: answer
     agent: questionnaire-answerer
     loop: $questionnaire.data.questions
-    input: {customer: $questionnaire.data.customer, number: $item.number, section: $item.section, question: $item.question, policy: $policy.data}
+    input: {customer: $questionnaire.data.customer, number: $item.number, section: $item.section, question: $item.question, policy: $policy.data.text}
     when: {$policy.result: read}
     register: answers
 
