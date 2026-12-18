@@ -1,0 +1,9 @@
+description: Reads a pull request until its title is one it never has, so the repeat reaches its limit.
+steps:
+  - name: read until renamed
+    step: github.read_pull_request
+    with: {repository: nickpetrovic/p2-test, pull_request: 1}
+    register: read
+    repeat:
+      until: {$read.data.title: no such title}
+      max: 2
