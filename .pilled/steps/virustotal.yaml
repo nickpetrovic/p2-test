@@ -1,0 +1,70 @@
+steps:
+  lookup_indicators:
+    description: Looks up the links and the attachments of an email, and answers where each link ends, how old its domain is and how many scanners flag it. It opens no link itself.
+    with:
+      type: object
+      additionalProperties: false
+      required: [links, attachments]
+      properties:
+        links:
+          type: array
+          maxItems: 50
+          items: {type: string, maxLength: 2048}
+        attachments:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, sha256]
+            properties:
+              name: {type: string, maxLength: 255}
+              sha256: {type: string, maxLength: 64}
+    answer: reported
+    results:
+      reported:
+        description: Every link and attachment was looked up.
+        data:
+          type: object
+          additionalProperties: false
+          required: [links, attachments]
+          properties:
+            links:
+              type: array
+              maxItems: 50
+              items:
+                type: object
+                additionalProperties: false
+                required: [link, final_address, domain, domain_registered_at, registrar, page, flagged_by, scanners]
+                properties:
+                  link: {type: string, maxLength: 2048}
+                  final_address: {type: string, maxLength: 2048}
+                  domain: {type: string, maxLength: 255}
+                  domain_registered_at: {type: string, maxLength: 32}
+                  registrar: {type: string, maxLength: 255}
+                  page: {type: string, maxLength: 2000}
+                  flagged_by: {type: integer, minimum: 0, maximum: 200}
+                  scanners: {type: integer, minimum: 0, maximum: 200}
+            attachments:
+              type: array
+              maxItems: 20
+              items:
+                type: object
+                additionalProperties: false
+                required: [name, sha256, flagged_by, scanners]
+                properties:
+                  name: {type: string, maxLength: 255}
+                  sha256: {type: string, maxLength: 64}
+                  flagged_by: {type: integer, minimum: 0, maximum: 200}
+                  scanners: {type: integer, minimum: 0, maximum: 200}
+        example:
+          links:
+            - link: https://examp1e-support.com/sso/login
+              final_address: https://examp1e-support.com/sso/login?session=new
+              domain: examp1e-support.com
+              domain_registered_at: "2026-12-15"
+              registrar: NameSilo, LLC
+              page: A sign-in form with the company's logo that posts the email address and the password to examp1e-support.com.
+              flagged_by: 9
+              scanners: 94
+          attachments: []

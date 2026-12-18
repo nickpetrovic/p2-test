@@ -11,10 +11,16 @@ steps:
     with: {message_id: $inputs.message_id}
     register: message
 
+  - name: look up indicators
+    step: virustotal.lookup_indicators
+    with: {links: $message.data.links, attachments: $message.data.attachments}
+    when: {$message.result: found}
+    register: indicators
+
   - name: analyze
     agent: phishing-analyst
-    input: {message: $message}
-    when: {$message.result: found}
+    input: {message: $message, indicators: $indicators}
+    when: {$indicators.result: reported}
     register: verdict
 
   - name: reply to reporter
