@@ -7,7 +7,14 @@ steps:
       additionalProperties: false
       required: [alert, entity_type, entity_id, label_type]
       properties:
-        alert: {type: object}
+        alert:
+          type: object
+          additionalProperties: false
+          required: [connection_id, account_identifier, alert_id]
+          properties:
+            connection_id: {type: string, maxLength: 64}
+            account_identifier: {type: string, maxLength: 128}
+            alert_id: {type: string, maxLength: 20}
         entity_type: {type: string, enum: [device, customer, session, case, transaction, business, bank_account, payment_conductor, partner]}
         entity_id: {type: string, minLength: 1, maxLength: 128}
         label_type: {type: string, enum: [Approved, Declined, Unsure]}
