@@ -1,6 +1,6 @@
 ---
 description: Reviews a Sardine alert with its comments and writes the comment a compliance analyst reads first.
-model: reasoning
+model: code-review
 results:
   reviewed:
     description: The alert is reviewed.
