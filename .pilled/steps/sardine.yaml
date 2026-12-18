@@ -166,7 +166,7 @@ steps:
             decision: {type: string, maxLength: 32}
         example: {decision: approve}
 
-  read_alert:
+  read_alert_state:
     description: Reads a sanctions screening alert with its queue, its status and its version.
     with:
       type: object

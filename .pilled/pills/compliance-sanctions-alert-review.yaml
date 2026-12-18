@@ -8,7 +8,7 @@ inputs:
 outputs: outcome
 steps:
   - name: read the alert
-    step: sardine.read_alert
+    step: sardine.read_alert_state
     with: {alert_id: $inputs.alert_id}
     register: alert
 
