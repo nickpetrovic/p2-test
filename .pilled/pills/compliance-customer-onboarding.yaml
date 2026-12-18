@@ -1,4 +1,4 @@
-description: Check a business customer's application, screen it and its owners, score the risk and have a compliance officer decide. Cache check.
+description: Check a business customer's application, screen it and its owners, score the risk and have a compliance officer decide.
 inputs:
   type: object
   additionalProperties: false
