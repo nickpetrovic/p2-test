@@ -1,4 +1,4 @@
-description: Review a sanctions screening alert, judge each watchlist hit against the official list entry, then comment the conclusion on the alert and hand it to a compliance officer.
+description: Review a sanctions screening alert as a first-line reviewer does. Read the alert and its comments from Sardine, read the screened payment and its hits from the backoffice, read each hit's list entity from Sardine, judge each hit, comment the conclusion on the alert, and record the compliance officer's decision. Three kinds of step run here. Real Sardine calls are sardine.read_alert, sardine.list_alert_comments, sardine.read_entity and sardine.comment_on_alert. backoffice.read_alert_evidence is a mock of Conduit's backoffice, which holds the payment and the hits and has no pilled integration yet. sardine.apply_decision is a mock of Sardine's apply-decision operation (POST /v1/decisions), which pilled has no tool for and which writes nothing here, because pilled comments on an alert and never decides it. The Slack steps are mocks too.
 inputs:
   type: object
   additionalProperties: false
@@ -15,12 +15,17 @@ steps:
   - name: review the hits
     when: {$alert.result: found}
     block:
+      - name: read the earlier comments
+        step: sardine.list_alert_comments
+        with: {alert: $alert.data.alert}
+        register: comments
+
       - name: wait for the payment's reviews
         repeat:
           until: {$evidence.result: ready}
           for: 2d
         block:
-          - name: read the evidence
+          - name: read the payment and its hits
             step: backoffice.read_alert_evidence
             with: {alert_id: $inputs.alert}
             register: evidence
@@ -29,15 +34,21 @@ steps:
             wait: {on: $evidence, for: [reviews_finished]}
             when: {$evidence.result: reviews_pending}
 
+      - name: read each hit's list entity
+        step: sardine.read_entity
+        loop: $evidence.data.hits
+        with: {connection: sardine-sandbox, entity: $item.entity_id}
+        register: entities
+
       - name: judge each hit
         agent: sanctions-hit-judge
         loop: $evidence.data.hits
-        input: {hit: $item, payment: $evidence.data.payment}
+        input: {hit: $item, payment: $evidence.data.payment, entities: $entities.data.items}
         register: verdicts
 
   - name: decide the outcome
     agent: sanctions-alert-decider
-    input: {payment: $evidence.data.payment, verdicts: $verdicts.data.items}
+    input: {payment: $evidence.data.payment, verdicts: $verdicts.data.items, comments: $comments.data.comments}
     when: {$verdicts.result: completed}
     register: outcome
 
@@ -57,6 +68,17 @@ steps:
           question: The reasoning is in the run's step "decide the outcome". Is this alert a true match, a false match, or do you need more information?
           choices: [true_match, false_match, more_information]
           who: owners
+        register: officer
+
+      - name: approve the alert in sardine
+        step: sardine.apply_decision
+        with: {alert: $alert.data.alert, entity_type: customer, entity_id: $alert.data.customer_id, label_type: Approved}
+        when: {$officer.result: false_match}
+
+      - name: decline the alert in sardine
+        step: sardine.apply_decision
+        with: {alert: $alert.data.alert, entity_type: customer, entity_id: $alert.data.customer_id, label_type: Declined}
+        when: {$officer.result: true_match}
 
   - name: tell compliance what to ask the customer for
     step: slack.post_message

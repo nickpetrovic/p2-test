@@ -1,5 +1,5 @@
 ---
-description: Judges whether one watchlist hit is the screened person or business, from the official list entry and the payment's facts.
+description: Judges whether one watchlist hit is the screened person or business, from the hit's Sardine list entity and the payment's facts.
 model: reasoning
 results:
   false_match:
@@ -48,7 +48,7 @@ results:
         comment: {type: string, maxLength: 4096}
         rationale: {type: string, maxLength: 8000}
   cannot_tell:
-    description: The evidence conflicts or the official list entry could not be read.
+    description: The evidence conflicts or the hit's list entity could not be read.
     data:
       type: object
       additionalProperties: false
@@ -58,7 +58,7 @@ results:
         comment: {type: string, maxLength: 4096}
         rationale: {type: string, maxLength: 8000}
 ---
-Judge one watchlist hit. Compare the listed entity with the screened party of the payment: the entity type, each name and alias, the date of birth or registration and the country. Trust the hit's official list entry over its summary when they differ.
+Judge one watchlist hit. Compare the listed entity with the screened party of the payment: the entity type, each name and alias, the date of birth or registration and the country. The hit's list entity is the item of `entities` whose entity has the hit's `entity_id`, as Sardine answered it. Trust the list entity over the hit's summary when they differ, and report cannot_tell when no item of `entities` answers `found` for the hit.
 
 Report out_of_scope for a hit with no sanctions source and for a hit a person reviewed before. Report false_match only when a hard fact differs, such as a date of birth more than two years apart or a person against a company, and name each difference. Report possible_true_match when the names agree and no hard fact differs. Report needs_information when one missing fact, such as the payee's date of birth, would decide the hit, and name it. Report cannot_tell when the evidence conflicts.
 

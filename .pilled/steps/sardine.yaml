@@ -1,0 +1,40 @@
+logo: sardine
+steps:
+  apply_decision:
+    description: Stands for Sardine's apply-decision operation (POST /v1/decisions with alertIds), which resolves the alert with the decision label of the given type. pilled has no tool for it and writes nothing.
+    with:
+      type: object
+      additionalProperties: false
+      required: [alert, entity_type, entity_id, label_type]
+      properties:
+        alert: {type: object}
+        entity_type: {type: string, enum: [device, customer, session, case, transaction, business, bank_account, payment_conductor, partner]}
+        entity_id: {type: string, minLength: 1, maxLength: 128}
+        label_type: {type: string, enum: [Approved, Declined, Unsure]}
+    answer: applied
+    results:
+      applied:
+        description: Sardine recorded the decision and resolved the alert.
+        data:
+          type: object
+          additionalProperties: false
+          required: [id, entity_type, entity_id, label_id, alert_ids, created_at, updated_at]
+          properties:
+            id: {type: string, maxLength: 20}
+            entity_type: {type: string, maxLength: 32}
+            entity_id: {type: string, maxLength: 128}
+            label_id: {type: string, maxLength: 20}
+            alert_ids:
+              type: array
+              maxItems: 100
+              items: {type: string, maxLength: 20}
+            created_at: {type: string, maxLength: 32}
+            updated_at: {type: string, maxLength: 32}
+        example:
+          id: "8801"
+          entity_type: customer
+          entity_id: cus_example_0001
+          label_id: "1"
+          alert_ids: ["1030571"]
+          created_at: "2026-04-09T10:30:00Z"
+          updated_at: "2026-04-09T10:30:00Z"
