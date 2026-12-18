@@ -11,19 +11,23 @@ steps:
     step: jira.read_issue
     with: {issue: $inputs.issue}
     register: issue
+
   - name: read the attachments
     step: jira.read_attachments
     with: {issue: $inputs.issue}
     register: attachments
+
   - name: tell the team
     block:
       - name: post to slack
         step: slack.post_message
         when: {$attachments.result: read}
         with: {channel: security-reviews, text: $issue.data.summary}
+
       - name: comment on the issue
         step: jira.add_comment
         with: {issue: $inputs.issue, body: The review of this issue started.}
+
   - name: open the pull request
     step: github.open_pull_request
     with:
@@ -32,6 +36,7 @@ steps:
       title: $issue.data.summary
       body: Opened by the mock-answers pill.
     register: pull_request
+
 rescue:
   - name: comment on the failure
     step: jira.add_comment

@@ -11,9 +11,11 @@ steps:
     step: linear.read_issue
     with: {connection: linear, issue: $inputs.issue}
     register: ticket
+
   - name: comment
     step: linear.comment
     with: {issue: $ticket.data.issue, body: "pilled read this issue and is completing it in a test run."}
+
   - name: close
     step: linear.complete
     with: {issue: $ticket.data.issue}

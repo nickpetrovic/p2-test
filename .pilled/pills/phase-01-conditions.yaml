@@ -13,11 +13,13 @@ steps:
     step: github.read_pull_request
     with: {repository: $inputs.repository, pull_request: $inputs.pull_request}
     register: first
+
   - name: read again
     step: github.read_pull_request
     with: {repository: $inputs.repository, pull_request: $inputs.pull_request}
     when: {$inputs.read_again: true, $first.result: open}
     register: second
+
   - name: read a third time
     step: github.read_pull_request
     with: {repository: $inputs.repository, pull_request: $inputs.pull_request}
