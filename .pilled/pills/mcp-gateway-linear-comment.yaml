@@ -1,0 +1,14 @@
+description: An agent reads a Linear issue and posts one comment on it with a tool.
+inputs:
+  type: object
+  additionalProperties: false
+  required: [issue, marker]
+  properties:
+    issue: {type: string, description: "The identifier of the Linear issue, such as ENG-123.", minLength: 1, maxLength: 64}
+    marker: {type: string, description: The body of the comment the agent posts., minLength: 1, maxLength: 200}
+outputs: answer
+steps:
+  - name: comment on the issue
+    agent: linear-issue-commenter
+    input: {issue: $inputs.issue, marker: $inputs.marker}
+    register: answer
