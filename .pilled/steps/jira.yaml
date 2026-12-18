@@ -82,6 +82,8 @@ steps:
           attachments:
             - name: lumen-soc2-type2-2026.pdf
               text: "Independent service auditor's report. Period: 1 October 2025 to 30 September 2026. Opinion: unqualified. Exception: 2 of 25 sampled terminated users kept access beyond one business day. Complementary user entity controls: the user entity reviews its own user list every quarter."
+            - name: lumen-master-services-agreement-v1.docx
+              text: "Master Services Agreement between Lumen Analytics, Inc. and the customer. Draft 1. Section 8, Liability: each party's total liability is capped at the fees paid in the 6 months before the claim. Section 11, Governing law: the laws of England and Wales. Section 12, Data: Lumen's Data Processing Addendum applies, lists its subprocessors in Annex 2 and gives 10 days' notice of a new subprocessor. Section 5, Payment: invoices are due net 45."
       none:
         description: The issue has no attachment.
         data:
