@@ -19,7 +19,7 @@ steps:
 
   - name: review the alert
     agent: sardine-alert-reviewer
-    input: {alert: $alert.data, comments: $comments.data.comments}
+    input: {alert: $alert, comments: $comments.data.comments}
     register: review
 
   - name: comment on the alert
