@@ -8,12 +8,11 @@ results:
     data:
       type: object
       additionalProperties: false
-      required: [base_model, dataset, training_function, evaluation_function, arguments, metric, target, baseline, estimated_gpu_hours, estimated_cost_usd, comment]
+      required: [base_model, dataset, training_function, arguments, metric, target, baseline, estimated_gpu_hours, estimated_cost_usd, comment]
       properties:
         base_model: {type: string, maxLength: 255}
         dataset: {type: string, maxLength: 1000}
         training_function: {type: string, maxLength: 64}
-        evaluation_function: {type: string, maxLength: 64}
         arguments: {type: string, maxLength: 16000}
         metric: {type: string, maxLength: 64}
         target: {type: number, minimum: 0, maximum: 1000000}
@@ -30,7 +29,7 @@ results:
       properties:
         reason: {type: string, maxLength: 2000}
 ---
-Read the ticket and the training code in the checkout. Find the Modal functions that train and evaluate, the arguments they take, and the dataset the ticket names. Check that the dataset exists where the code reads it, that it has a held-out split the training never sees, and that the evaluation reports the metric the ticket asks for.
+Read the ticket and the training code in the checkout. Find the Modal function that trains the model and then evaluates it on the held-out split, the arguments it takes, and the dataset the ticket names. Check that the dataset exists where the code reads it, that it has a held-out split the training never sees, and that the evaluation reports the metric the ticket asks for.
 
 Write the arguments of the first run as one JSON object the training function accepts. Take the target from the ticket and the baseline from the current model's last evaluation in the repository. Estimate the GPU hours and the cost from the dataset's size, the base model and the GPU the code requests, and say how you estimated. Write the comment for the ticket: the plan, the target beside the baseline, and the estimate.
 

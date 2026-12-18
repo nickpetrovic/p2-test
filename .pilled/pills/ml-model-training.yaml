@@ -52,32 +52,21 @@ steps:
         input: {plan: $plan, budget_usd: $inputs.budget_usd}
         register: settings
 
-      - name: start training
+      - name: start run
         step: modal.start_call
         with: {app: $inputs.modal_app, function: $plan.data.training_function, arguments: $settings.data.arguments}
         when: {$settings.result: try}
         register: training
 
-      - name: wait for training
+      - name: wait for run
         wait: {on: $training, for: [succeeded, errored, expired]}
         when: {$training.result: started}
         register: trained
 
-      - name: start evaluation
-        step: modal.start_call
-        with: {app: $inputs.modal_app, function: $plan.data.evaluation_function, arguments: $trained.data.output}
-        when: {$trained.result: succeeded}
-        register: evaluation
-
-      - name: wait for evaluation
-        wait: {on: $evaluation, for: [succeeded, errored, expired]}
-        when: {$evaluation.result: started}
-        register: evaluated
-
       - name: judge
         agent: training-judge
-        input: {metric: $plan.data.metric, target: $plan.data.target, baseline: $plan.data.baseline, evaluation: $evaluated.data.output}
-        when: {$evaluated.result: succeeded}
+        input: {metric: $plan.data.metric, target: $plan.data.target, baseline: $plan.data.baseline, evaluation: $trained.data.output}
+        when: {$trained.result: succeeded}
         register: verdict
 
       - name: post scores

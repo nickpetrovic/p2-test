@@ -47,8 +47,14 @@ steps:
     when: {$approval.result: grant}
     register: grant
 
-  - name: review at expiry
+  - name: close ticket
+    step: jira.transition_issue
+    with: {issue: $inputs.ticket, status: Done}
     when: {$grant.result: granted}
+    register: closed
+
+  - name: review at expiry
+    when: {$closed.result: transitioned}
     repeat:
       until:
         - {$expiry.result: removed}
@@ -76,11 +82,6 @@ steps:
         step: okta.revoke_access
         with: {grant_id: $grant.data.grant_id}
         when: {$renewal.result: remove}
-
-  - name: close ticket
-    step: jira.transition_issue
-    with: {issue: $inputs.ticket, status: Done}
-    when: {$grant.result: granted}
 
   - name: post refusal
     step: jira.add_comment
