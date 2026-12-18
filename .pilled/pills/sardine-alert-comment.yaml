@@ -1,0 +1,23 @@
+description: Read a Sardine alert and its comments, then post a fixed test comment on the alert.
+inputs:
+  type: object
+  additionalProperties: false
+  required: [alert]
+  properties:
+    alert: {type: string, description: The ID of the Sardine alert., pattern: "^[1-9][0-9]{0,18}$"}
+outputs: posted
+steps:
+  - name: read the alert
+    step: sardine.read_alert
+    with: {connection: sardine-sandbox, alert: $inputs.alert}
+    register: alert
+
+  - name: list the comments
+    step: sardine.list_alert_comments
+    with: {alert: $alert.data.alert}
+    register: comments
+
+  - name: comment on the alert
+    step: sardine.comment_on_alert
+    with: {alert: $alert.data.alert, body: "pilled read this alert and its comments in a test run."}
+    register: posted
