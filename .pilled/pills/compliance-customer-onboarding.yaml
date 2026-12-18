@@ -8,7 +8,7 @@ inputs:
 outputs: decision
 steps:
   - name: read application
-    step: sardine.read_business
+    step: middesk.read_business
     with: {application: $inputs.application}
     register: business
 
@@ -23,7 +23,7 @@ steps:
         register: file
 
       - name: request documents
-        step: sardine.request_documents
+        step: middesk.request_documents
         with: {application: $inputs.application, message: $file.data.message}
         when: {$file.result: missing}
         register: requested
@@ -33,12 +33,12 @@ steps:
         when: {$requested.result: requested}
 
   - name: screen business
-    step: sardine.screen_entity
+    step: middesk.screen_entity
     with: {name: $business.data.legal_name, kind: business, country: $business.data.country}
     register: business_screening
 
   - name: screen owners
-    step: sardine.screen_entity
+    step: middesk.screen_entity
     loop: $business.data.owners
     with: {name: $item.name, kind: person, country: $item.country}
     register: owner_screenings
@@ -65,7 +65,7 @@ steps:
     register: decision
 
   - name: record decision
-    step: sardine.record_decision
+    step: middesk.record_decision
     with: {application: $inputs.application, decision: $decision.result, memo: $risk.data.memo}
 
   - name: escalate

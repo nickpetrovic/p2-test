@@ -1,7 +1,7 @@
 ---
 description: Checks whether a business applicant's file holds every document the onboarding policy requires.
 model: research
-tools: [sardine_read_documents]
+tools: [middesk_read_documents]
 results:
   complete:
     description: The file holds every required document.
