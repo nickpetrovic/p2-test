@@ -1,0 +1,17 @@
+description: Reads one pull request of nickpetrovic/p2-test and answers what the read found.
+inputs:
+  type: object
+  additionalProperties: false
+  required: [pull_request]
+  properties:
+    pull_request:
+      type: integer
+      description: The pull request number.
+      minimum: 1
+      maximum: 2147483647
+outputs: read
+steps:
+  - name: read the pull request
+    step: github.read_pull_request
+    with: {repository: nickpetrovic/p2-test, pull_request: $inputs.pull_request}
+    register: read

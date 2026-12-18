@@ -1,0 +1,5 @@
+description: Starts a child run that asks the owners before it reads pull request 1 of nickpetrovic/p2-test.
+steps:
+  - name: ask in a child run
+    pill: phase-07-asking-child
+    register: child

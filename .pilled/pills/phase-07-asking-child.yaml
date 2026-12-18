@@ -1,0 +1,13 @@
+description: Asks the owners whether to read pull request 1 of nickpetrovic/p2-test, and reads it when they answer read.
+steps:
+  - name: ask whether to read
+    ask:
+      question: Read pull request 1 of nickpetrovic/p2-test?
+      choices: [read, stop]
+      who: owners
+    register: decision
+
+  - name: read the pull request
+    step: github.read_pull_request
+    when: {$decision.result: read}
+    with: {repository: nickpetrovic/p2-test, pull_request: 1}

@@ -1,0 +1,11 @@
+description: Reads pull request 1 of nickpetrovic/p2-test in a child run, then reads it again when the child found it open.
+steps:
+  - name: read in a child run
+    pill: phase-07-child
+    with: {pull_request: 1}
+    register: child
+
+  - name: read again
+    step: github.read_pull_request
+    when: {$child.result: open}
+    with: {repository: nickpetrovic/p2-test, pull_request: 1}
