@@ -1,0 +1,18 @@
+description: Screens a company and a person before onboarding them.
+inputs:
+  type: object
+  additionalProperties: false
+  required: [company, person]
+  properties:
+    company: {type: string, minLength: 1, maxLength: 320}
+    person: {type: string, minLength: 1, maxLength: 320}
+outputs: person
+steps:
+  - name: screen the company
+    step: screening.screen_company
+    with: {name: $inputs.company}
+
+  - name: screen the person
+    step: screening.screen_person
+    with: {name: $inputs.person}
+    register: person

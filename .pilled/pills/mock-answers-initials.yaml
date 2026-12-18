@@ -1,0 +1,13 @@
+description: Reads the evidence of a sanctions alert from the back office, whose mock step names no logo.
+inputs:
+  type: object
+  additionalProperties: false
+  required: [alert_id]
+  properties:
+    alert_id: {type: string, pattern: "^[1-9][0-9]{0,18}$"}
+outputs: evidence
+steps:
+  - name: read the alert evidence
+    step: backoffice.read_alert_evidence
+    with: {alert_id: $inputs.alert_id}
+    register: evidence

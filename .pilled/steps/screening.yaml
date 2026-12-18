@@ -1,0 +1,23 @@
+logo: https://raw.githubusercontent.com/nickpetrovic/p2-test/main/missing-logo.svg
+steps:
+  screen_person:
+    description: Screens a person against sanctions lists.
+    with:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 320}
+    answer: clear
+    results:
+      clear:
+        description: No list names the person.
+      hits:
+        description: A list may name the person.
+
+  screen_company:
+    description: Screens a company against sanctions lists.
+    answer: blocked
+    results:
+      clear:
+        description: No list names the company.
