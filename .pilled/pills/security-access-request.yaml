@@ -30,17 +30,12 @@ steps:
   - name: check policy
     agent: access-policy-checker
     input: {request: $form, person: $person}
-    when: {$form.result: complete}
+    when: {$person.result: [found, not_found]}
     register: check
-
-  - name: post check
-    step: jira.add_comment
-    with: {issue: $inputs.ticket, body: $check.data.comment}
-    when: {$check.result: [within_policy, needs_exception, refused]}
 
   - name: approve
     ask:
-      question: The policy check and the proposed grant are on the ticket. Grant this access?
+      question: The policy check and the proposed grant are in the run's step "check policy". Grant this access?
       choices: [grant, deny]
       who: admins
     when: {$check.result: [within_policy, needs_exception]}
@@ -85,7 +80,14 @@ steps:
   - name: close ticket
     step: jira.transition_issue
     with: {issue: $inputs.ticket, status: Done}
-    when: {$check.result: [within_policy, needs_exception, refused]}
+    when: {$grant.result: granted}
+
+  - name: post refusal
+    step: jira.add_comment
+    with: {issue: $inputs.ticket, body: $check.data.comment}
+    when:
+      - {$check.result: refused}
+      - {$approval.result: deny}
 
 rescue:
   - name: report failure

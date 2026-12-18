@@ -40,13 +40,14 @@ steps:
         step: jira.add_comment
         with: {issue: $inputs.ticket, body: $review.data.comment}
         when: {$review.result: [redlined, acceptable]}
+        register: posted
 
       - name: ask counsel
         ask:
           question: The latest review is on the ticket. Accept the contract as it stands, send our redlines to the counterparty, or walk away?
           choices: [accept, send_redlines, walk_away]
           who: admins
-        when: {$review.result: [redlined, acceptable]}
+        when: {$posted.result: commented}
         register: counsel
 
       - name: wait for next version
@@ -55,10 +56,8 @@ steps:
 
   - name: report missing
     step: jira.add_comment
-    with: {issue: $inputs.ticket, body: pilled needs the contract attached to this ticket and a readable positions document. Fix what is missing and start the run again.}
-    when:
-      - {$contract.result: none}
-      - {$positions.result: not_found}
+    with: {issue: $inputs.ticket, body: pilled found no contract attached to this ticket. Attach it and start the run again.}
+    when: {$contract.result: none}
 
   - name: mark for signature
     step: jira.transition_issue

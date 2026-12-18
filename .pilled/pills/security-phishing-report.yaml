@@ -17,6 +17,11 @@ steps:
     when: {$message.result: found}
     register: verdict
 
+  - name: reply to reporter
+    step: slack.send_direct_message
+    with: {email: $message.data.reporter, text: $verdict.data.reply_to_reporter}
+    when: {$verdict.result: [malicious, suspicious, benign]}
+
   - name: confirm
     ask:
       question: The analysis is in the run's step "analyze". Remove this email from every mailbox and block its sender?
@@ -30,21 +35,18 @@ steps:
     loop: $message.data.recipients
     with: {message_id: $inputs.message_id, mailbox: $item}
     when: {$confirmation.result: remove}
+    register: quarantined
 
   - name: block sender
     step: gmail.block_sender
     with: {sender: $message.data.sender}
-    when: {$confirmation.result: remove}
+    when: {$quarantined.result: completed}
+    register: blocked
 
   - name: open incident
     step: jira.create_issue
     with: {project: ISX, summary: $message.data.subject, description: $verdict.data.summary}
-    when: {$verdict.result: malicious, $confirmation.result: remove}
-
-  - name: reply to reporter
-    step: slack.send_direct_message
-    with: {email: $message.data.reporter, text: $verdict.data.reply_to_reporter}
-    when: {$verdict.result: [malicious, suspicious, benign]}
+    when: {$blocked.result: blocked}
 
 rescue:
   - name: report failure

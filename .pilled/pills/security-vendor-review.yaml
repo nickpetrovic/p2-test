@@ -73,11 +73,12 @@ steps:
       decision: $decision.result
       summary: $assessment.data.rationale
     when: {$decision.result: [approved, denied]}
+    register: saved
 
   - name: close ticket
     step: jira.transition_issue
     with: {issue: $inputs.ticket, status: $decision.result}
-    when: {$decision.result: [approved, denied]}
+    when: {$saved.result: saved}
 
 rescue:
   - name: report failure

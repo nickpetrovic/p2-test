@@ -29,13 +29,14 @@ steps:
     step: linear.comment
     with: {issue: $ticket.data.issue, body: $plan.data.comment}
     when: {$plan.result: planned}
+    register: posted
 
   - name: approve spend
     ask:
       question: The plan and its cost estimate are on the ticket. Approve the GPU spend up to the run's budget?
       choices: [approve, stop]
       who: admins
-    when: {$plan.result: planned}
+    when: {$posted.result: commented}
     register: spend
 
   - name: train
@@ -79,10 +80,10 @@ steps:
         when: {$evaluated.result: succeeded}
         register: verdict
 
-  - name: post scores
-    step: linear.comment
-    with: {issue: $ticket.data.issue, body: $verdict.data.comment}
-    when: {$verdict.result: [meets_target, below_target]}
+      - name: post scores
+        step: linear.comment
+        with: {issue: $ticket.data.issue, body: $verdict.data.comment}
+        when: {$verdict.result: [meets_target, below_target]}
 
   - name: promote
     ask:

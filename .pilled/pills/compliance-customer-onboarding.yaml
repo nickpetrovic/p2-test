@@ -26,10 +26,11 @@ steps:
         step: sardine.request_documents
         with: {application: $inputs.application, message: $file.data.message}
         when: {$file.result: missing}
+        register: requested
 
       - name: wait for documents
         wait: {on: $business, for: [documents_uploaded]}
-        when: {$file.result: missing}
+        when: {$requested.result: requested}
 
   - name: screen business
     step: sardine.screen_entity

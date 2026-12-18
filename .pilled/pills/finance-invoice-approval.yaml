@@ -20,7 +20,7 @@ steps:
   - name: list earlier bills
     step: ramp.list_vendor_bills
     with: {vendor: $bill.data.vendor}
-    when: {$bill.result: found}
+    when: {$order.result: [found, not_found]}
     register: history
 
   - name: match
@@ -28,11 +28,6 @@ steps:
     input: {bill: $bill, purchase_order: $order, earlier_bills: $history.data.bills}
     when: {$history.result: listed}
     register: match
-
-  - name: note match
-    step: ramp.add_note
-    with: {bill: $inputs.bill, text: $match.data.memo}
-    when: {$match.result: [matched, differences, duplicate]}
 
   - name: reject duplicate
     step: ramp.reject_bill
@@ -57,7 +52,7 @@ steps:
 
       - name: remind
         step: slack.send_direct_message
-        with: {email: $bill.data.budget_owner, text: A bill is waiting for your approval in Ramp. The match with its purchase order is in the bill's notes.}
+        with: {email: $bill.data.budget_owner, text: A bill is waiting for your approval in Ramp. Its match with the purchase order is in the run.}
         when: {$answer.result: overdue}
 
   - name: schedule payment
