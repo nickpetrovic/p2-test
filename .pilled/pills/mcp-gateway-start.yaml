@@ -1,0 +1,13 @@
+description: An agent starts the answer pill with a pill tool and reports its answer.
+inputs:
+  type: object
+  additionalProperties: false
+  required: [question]
+  properties:
+    question: {type: string, description: The question the started pill answers., minLength: 1, maxLength: 500}
+outputs: start
+steps:
+  - name: start
+    agent: mcp-gateway-starter
+    input: {question: $inputs.question}
+    register: start

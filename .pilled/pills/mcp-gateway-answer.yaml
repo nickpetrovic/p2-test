@@ -1,0 +1,13 @@
+description: An agent answers one question in one sentence.
+inputs:
+  type: object
+  additionalProperties: false
+  required: [question]
+  properties:
+    question: {type: string, description: The question to answer., minLength: 1, maxLength: 500}
+outputs: answer
+steps:
+  - name: answer
+    agent: mcp-gateway-answerer
+    input: {question: $inputs.question}
+    register: answer
