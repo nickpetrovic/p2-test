@@ -1,0 +1,7 @@
+description: One agent step whose model requests the model proxy records.
+steps:
+  - name: greet through the model proxy
+    agent: model-proxy-greeter-claude
+    environment: model-proxy-agents
+    input: {name: model proxy}
+    register: greeting
