@@ -1,7 +1,0 @@
-description: Runs the env4 host reporter in the env4-host environment at source version 2, for the host runner trust real run.
-steps:
-  - name: report the tool and the variable
-    agent: env4-host-reporter
-    checkout: {repository: nickpetrovic/p2-test, commit: fcf21f89e1b3a431f2ac8e6e9e4658eb318ccc9ab45863e2d71fb54218fe95c4}
-    environment: env4-host
-    register: report
