@@ -2,4 +2,4 @@ env:
   ENV3_GREETING: hello from the env4-host environment
   MISE_DEFAULT_CONFIG_FILENAME: env3-mise.toml
 path: [~/.local/share/mise/shims]
-prepare: mise install
+prepare: mise install && mise ls
