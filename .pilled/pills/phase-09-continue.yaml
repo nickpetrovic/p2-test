@@ -1,0 +1,30 @@
+description: Gives an agent a value, waits for a person, and asks the agent's continued conversation for the value on another runner.
+inputs:
+  type: object
+  additionalProperties: false
+  required: [value]
+  properties:
+    value: {type: string, pattern: '^[0-9a-f]{32}$'}
+outputs: recall
+steps:
+  - name: remember
+    agent: phase-09-keeper
+    environment: claude-code
+    input: {value: $inputs.value}
+    instructions: Keep the value in the input for a later turn of this conversation, and answer kept.
+    register: remember
+
+  - name: wait for the second runner
+    ask:
+      question: Has the second runner started, so that the next step runs there?
+      choices: [go_on, stop]
+      who: admins
+    register: decision
+
+  - name: recall
+    agent: phase-09-keeper
+    environment: claude-code
+    continue: remember
+    instructions: Answer recalled with the exact value you were given earlier in this conversation.
+    when: {$decision.result: go_on}
+    register: recall
