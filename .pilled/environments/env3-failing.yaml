@@ -1,0 +1,6 @@
+image: 127.0.0.1:5078/pilled/env3-mise:1
+env:
+  ENV3_GREETING: hello from the env3-failing environment
+  MISE_DEFAULT_CONFIG_FILENAME: env3-mise.toml
+path: [~/.local/share/mise/shims]
+prepare: mise install && echo the env3 preparation stops here && exit 3
