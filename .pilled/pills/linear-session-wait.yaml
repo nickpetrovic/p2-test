@@ -1,0 +1,21 @@
+description: Reads a Linear issue, waits for a prompt or a stop in an agent session on it, and comments on the issue when a prompt arrives.
+inputs:
+  type: object
+  additionalProperties: false
+  required: [issue]
+  properties:
+    issue: {type: string, minLength: 1, maxLength: 64}
+steps:
+  - name: read the issue
+    step: linear.read_issue
+    with: {connection: linear, issue: $inputs.issue}
+    register: issue
+
+  - name: wait for the session
+    wait: {on: $issue, for: [prompted, stopped]}
+    register: session
+
+  - name: comment on the prompt
+    step: linear.comment
+    with: {issue: $issue.data.issue, body: pilled read a prompt from an agent session on this issue.}
+    when: {$session.result: prompted}
