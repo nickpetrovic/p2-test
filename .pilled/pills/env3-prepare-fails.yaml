@@ -1,0 +1,7 @@
+description: Runs the env3 tool reporter in the env3-failing environment, whose prepare exits with status 3.
+steps:
+  - name: report the tool and the variable
+    agent: env3-tool-reporter
+    checkout: {repository: nickpetrovic/p2-test, commit: 8fb5d801f9a77917733f5601aa97dc96baa74f41e85146d9c64bd8a58701ac60}
+    environment: env3-failing
+    register: report
