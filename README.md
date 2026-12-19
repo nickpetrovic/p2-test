@@ -8,6 +8,7 @@ A test repository for pilled. It holds a small Go service, `tally`, and the pill
 
 - `POST /votes/{option}` adds one vote and answers 204, or 404 for an option the poll does not have.
 - `GET /results` answers the count of every option as JSON.
+- `GET /leaderboard?limit=N` answers the N options with the most votes, most first.
 
 Run it with `go run .` and test it with `go test -race ./...`. It listens on `127.0.0.1:8080`, or on the address in `TALLY_ADDRESS`.
 

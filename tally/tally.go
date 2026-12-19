@@ -3,6 +3,7 @@ package tally
 import (
 	"errors"
 	"maps"
+	"sort"
 	"sync"
 )
 
@@ -40,4 +41,22 @@ func (p *Poll) Results() map[string]int {
 	defer p.mu.Unlock()
 
 	return maps.Clone(p.counts)
+}
+
+type Standing struct {
+	Option string `json:"option"`
+	Votes  int    `json:"votes"`
+}
+
+func (p *Poll) Top(limit int) []Standing {
+	standings := make([]Standing, 0, len(p.counts))
+	for option, votes := range p.counts {
+		standings = append(standings, Standing{Option: option, Votes: votes})
+	}
+
+	sort.Slice(standings, func(i, j int) bool {
+		return standings[i].Votes > standings[j].Votes
+	})
+
+	return standings[:limit]
 }
