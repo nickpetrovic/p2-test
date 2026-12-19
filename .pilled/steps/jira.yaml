@@ -84,6 +84,8 @@ steps:
               text: "Independent service auditor's report. Period: 1 October 2025 to 30 September 2026. Opinion: unqualified. Exception: 2 of 25 sampled terminated users kept access beyond one business day. Complementary user entity controls: the user entity reviews its own user list every quarter."
             - name: lumen-master-services-agreement-v1.docx
               text: "Master Services Agreement between Lumen Analytics, Inc. and the customer. Draft 1. Section 8, Liability: each party's total liability is capped at the fees paid in the 6 months before the claim. Section 11, Governing law: the laws of England and Wales. Section 12, Data: Lumen's Data Processing Addendum applies, lists its subprocessors in Annex 2 and gives 10 days' notice of a new subprocessor. Section 5, Payment: invoices are due net 45."
+            - name: northwind-bank-security-questionnaire.xlsx
+              text: "Security questionnaire from Northwind Bank. Section A, Access control. A1: Do you require multi-factor authentication for all staff? A2: How quickly is access removed when an employee leaves? Section B, Data protection. B1: Is customer data encrypted at rest and in transit, and with which algorithms? Section C, Incident response. C1: Within how many hours do you notify customers of a security incident that affects their data?"
       none:
         description: The issue has no attachment.
         data:
