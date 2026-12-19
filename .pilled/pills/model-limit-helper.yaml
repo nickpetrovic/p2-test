@@ -1,0 +1,7 @@
+description: One agent step whose task has a model limit of one cent on a model route that the model proxy does not serve.
+steps:
+  - name: read files under a model limit
+    agent: model-limit-reader-helper
+    checkout: {repository: nickpetrovic/p2-test, commit: 2133e1d70f133dbdde9d5b4a58458e884ce5024b7798bb30a4b2b9f80e305608}
+    environment: model-proxy-agents
+    register: reading
