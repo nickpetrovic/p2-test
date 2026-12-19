@@ -10,7 +10,7 @@ results:
       additionalProperties: false
       required: [run_number, text]
       properties:
-        run_number: {type: integer, minimum: 1}
+        run_number: {type: integer, minimum: 1, maximum: 2147483647}
         text: {type: string, maxLength: 1000}
   refused:
     description: The start was refused with a tool error.
